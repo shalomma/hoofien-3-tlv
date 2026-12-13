@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { createShell } from './shell.js'
+import { createShell } from './shell'
 import { createFurniture } from './furniture'
-import { ORIGINAL } from '../model/original'
 import type { Design } from '../model/types'
 import { routes, type Route } from './routes'
+import { createPlanInteraction, planCamera, type EditorCallbacks } from './plan-editor'
+import { DEFAULT_WIDTH, UPPER_OFFSET, scaleFor, toWorld } from '../model/plan'
+import type { Item } from '../model/types'
 
 export type ViewerScene = ReturnType<typeof createViewerScene>
 export type Pose = {
@@ -24,11 +26,11 @@ const children = {
   room2: { camera: [674, 126, 375], yaw: -.297, pitch: -.195, light: [641, 128, 159], fov: 70 },
 }
 
-export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonElement, thumb: HTMLElement) {
+export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonElement, thumb: HTMLElement, initial: Design, callbacks: EditorCallbacks) {
   const shell = createShell(canvas)
   const { scene, renderer, levels, walls, ceilings, exteriors, skyLight, daylight, sun } = shell
   const furniture = createFurniture(levels, shell.template)
-  furniture.sync(ORIGINAL.id, ORIGINAL.items)
+  furniture.sync(initial.id, initial.items)
   const events = new AbortController()
   const { signal } = events
   const target = new T.Vector3()
@@ -39,18 +41,31 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
   let view: Route = 'lower'
   let camera: T.PerspectiveCamera | T.OrthographicCamera
   let orbit: OrbitControls | undefined
-  let width = 420, finish = 0, baseFov = 0, w = 0, h = 0
-  let walking = false, panning = false, blocked = false
+  let width = DEFAULT_WIDTH, finish = -1, baseFov = 0, w = 0, h = 0
+  let editing = false, walking = false, panning = false, blocked = false
   let lastStep = 0, frame = 0, stickId: number | undefined
+  let shownDesign = initial.id
+  const plan = createPlanInteraction(canvas, furniture, () => {
+    if (!editing || !(camera instanceof T.OrthographicCamera)) return
+    const floor = routes[view].floor
+    return { camera, floor, level: levels[floor === 'upper' ? 1 : 0] }
+  }, draw, callbacks, signal)
 
+  let renderRequest = 0
+  let disposed = false
   function draw() {
+    if (!disposed && !renderRequest) renderRequest = requestAnimationFrame(render)
+  }
+
+  function render() {
+    renderRequest = 0
     if (walking) daylight.position.copy(camera.position)
     const { x, z } = camera.position.clone().sub(target).normalize()
     const near: Record<string, boolean> = { left: x < -.08, right: x > .08, front: z > .08, back: z < -.08, inside: false }
     for (const { m, h, side } of walls) {
       if (!h) m.visible = camera instanceof T.PerspectiveCamera || !near[side]
       else {
-        m.scale.y = camera instanceof T.PerspectiveCamera ? h : near[side] ? 12 : side === 'inside' ? 132 : h
+        m.scale.y = editing ? (side === 'inside' ? 27 : 18) : camera instanceof T.PerspectiveCamera ? h : near[side] ? 12 : side === 'inside' ? 132 : h
         m.position.y = m.scale.y / 2
       }
     }
@@ -83,6 +98,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
   }
 
   function setFinish(value: number, redraw = true) {
+    if (finish === value) return
     finish = value
     for (const floor of shell.floors) {
       floor.material.map = shell.finishes[value]
@@ -92,7 +108,9 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
     if (redraw) draw()
   }
 
-  function change(next: Route, walk: boolean, calibration: number, nextFinish: number, keepPan = false) {
+  function change(next: Route, walk: boolean, calibration: number, nextFinish: number, keepPan = false, overhead = false) {
+    plan.cancel()
+    editing = overhead
     stop()
     releasePointers()
     view = next
@@ -118,15 +136,18 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
     setFinish(nextFinish, false)
     levels[0].visible = !upper
     levels[1].visible = upper
-    const scale = width / 420
-    const worldX = (x: number) => 281 + (x - 281) * scale
-    const worldZ = (z: number) => 738 + (z - 738) * scale
+    const scale = scaleFor(width)
+    const worldX = (x: number) => toWorld({ x, z: 0 }, width).x
+    const worldZ = (z: number) => toWorld({ x: 0, z }, width).z
     for (const level of levels) {
       level.scale.set(scale, 1, scale)
       level.position.set(worldX(0), 0, worldZ(0))
     }
     ceilings.forEach(mesh => { mesh.visible = walking || inner && !child })
     orbit?.dispose()
+    // OrbitControls restores inline touch-action on disposal. The canvas stylesheet
+    // also suppresses native gestures in Walk, room views, and the furniture plan.
+    canvas.style.removeProperty('touch-action')
     orbit = undefined
     const aspect = measure()
     sun.position.set(760, 1200, 250)
@@ -135,7 +156,11 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
     skyLight.intensity = inner ? 2.27 : 1.76
     daylight.visible = inner
     daylight.intensity = view === 'living' ? 29000 : 14500
-    if (walking) {
+    if (editing) {
+      scene.background = null
+      camera = planCamera(aspect, w, h, routes[next].floor, width)
+      target.set(camera.position.x, 0, camera.position.z)
+    } else if (walking) {
       const [x, z, yaw] = walkStarts[view]
       baseFov = aspect < 1 ? 84 : 70
       camera = new T.PerspectiveCamera(baseFov, aspect, 1, 3500)
@@ -146,19 +171,19 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
       daylight.intensity = 3400
     } else if (child) {
       const [x, y, z] = child.camera, [lx, ly, lz] = child.light
-      daylight.position.set(worldX(lx - 511), ly, worldZ(lz))
+      daylight.position.set(worldX(lx - UPPER_OFFSET), ly, worldZ(lz))
       daylight.intensity = 3400
       baseFov = 2 * Math.atan(Math.tan(child.fov * Math.PI / 360) * Math.max(1, .75 / aspect)) * 180 / Math.PI
       camera = new T.PerspectiveCamera(baseFov, aspect, 1, 3500)
-      camera.position.set(worldX(x - 511), y, worldZ(z))
+      camera.position.set(worldX(x - UPPER_OFFSET), y, worldZ(z))
       camera.rotation.set(child.pitch, child.yaw, 0, 'YXZ')
       scene.background = new T.Color(view === 'room1' ? 0xe1ebd9 : 0xe3edf6)
     } else if (bedroom) {
-      daylight.position.set(worldX(844 - 511), 132, worldZ(481))
+      daylight.position.set(worldX(844 - UPPER_OFFSET), 132, worldZ(481))
       daylight.intensity = 5200
       baseFov = 2 * Math.atan(426.5 / 897 * Math.max(1, 1.5 / aspect)) * 180 / Math.PI
       camera = new T.PerspectiveCamera(baseFov, aspect, 1, 3500)
-      camera.position.set(worldX(894 - 511), 125, worldZ(429))
+      camera.position.set(worldX(894 - UPPER_OFFSET), 125, worldZ(429))
       camera.rotation.set(0, Math.PI, 0, 'YXZ')
       scene.background = new T.Color(0xe5eef1)
     } else if (inner) {
@@ -204,6 +229,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
 
   function zoom(factor: number) {
     if (camera instanceof T.PerspectiveCamera) camera.fov = T.MathUtils.clamp(camera.fov / factor, 25, Math.max(baseFov, 95))
+    else if (editing) { plan.zoom(factor); return }
     else camera.zoom = T.MathUtils.clamp(camera.zoom * factor, .5, 6)
     camera.updateProjectionMatrix()
     draw()
@@ -235,6 +261,16 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
   const resize = new ResizeObserver(() => {
     if (!camera || w === canvas.clientWidth && h === canvas.clientHeight) return
     const saved = pose()
+    if (editing) {
+      const aspect = measure()
+      camera = planCamera(aspect, w, h, routes[view].floor, width)
+      camera.position.copy(saved.position)
+      camera.zoom = saved.magnification
+      camera.updateProjectionMatrix()
+      plan.keepSelectionInView()
+      draw()
+      return
+    }
     const sameOrientation = (w / h < 1.1) === (canvas.clientWidth / canvas.clientHeight < 1.1)
     change(view, walking, width, finish, true)
     restore(saved, sameOrientation)
@@ -342,25 +378,37 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
 
   return {
     change, zoom, pose, restore, setPan, setFinish,
-    reset: () => change(view, walking, width, finish),
+    reset: () => change(view, walking, width, finish, false, editing),
+    plan,
+    select(item: Item | undefined) {
+      plan.select(item)
+      if (editing) draw()
+    },
     setBlocked(value: boolean) {
       blocked = value
-      if (value) stop()
+      if (value) { stop(); plan.cancel() }
     },
     setDesign(design: Design) {
-      furniture.sync(design.id, design.items)
-      draw()
+      if (design.id !== shownDesign) {
+        plan.cancel()
+        plan.select(undefined)
+        shownDesign = design.id
+      }
+      if (furniture.sync(design.id, design.items)) draw()
     },
     setFurniture(value: boolean) {
-      furniture.setVisibility(value)
-      draw()
+      if (furniture.setVisibility(value)) draw()
     },
     dispose() {
+      disposed = true
       stop()
       releasePointers()
       events.abort()
+      cancelAnimationFrame(renderRequest)
       resize.disconnect()
       orbit?.dispose()
+      canvas.style.removeProperty('touch-action')
+      plan.dispose()
       furniture.dispose()
       shell.dispose()
     },

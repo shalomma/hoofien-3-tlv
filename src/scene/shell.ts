@@ -1,11 +1,11 @@
 import * as T from 'three'
 import { CEILING, FLOOR_END, PLAN_LEFT, PLAN_WIDTH, PLAN_TOP, UPPER_OFFSET, slabs, rotationY } from '../model/plan'
 import { ORIGINAL } from '../model/original'
+import type { CatalogId } from '../model/catalog'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
-/** @param {HTMLCanvasElement} canvas */
-export function createShell(canvas) {
+export function createShell(canvas: HTMLCanvasElement) {
 // Plan coordinates in apt.jpeg. Translate the upper floor 511 px left to align stairs.
 const scene=new T.Scene()
 const renderer=new T.WebGLRenderer({canvas,alpha:true})
@@ -14,15 +14,16 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
 // Screen-space contact shading. Opposite depth slopes cancel on a flat
 // surface and add at an inside corner, even when both walls face away from the sun.
+const depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
 const modelTarget=new T.WebGLRenderTarget(1,1,{
  samples:4,colorSpace:T.SRGBColorSpace,
- depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
+ depthTexture
 })
-modelTarget.depthTexture.minFilter=modelTarget.depthTexture.magFilter=T.NearestFilter
+depthTexture.minFilter=depthTexture.magFilter=T.NearestFilter
 const contactScene=new T.Scene(),contactCamera=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const contact=new T.ShaderMaterial({
  uniforms:{
-  image:{value:modelTarget.texture},depthMap:{value:modelTarget.depthTexture},
+  image:{value:modelTarget.texture},depthMap:{value:depthTexture},
   projection:{value:new T.Matrix4()},perspective:{value:false}
  },
  depthTest:false,depthWrite:false,
@@ -64,13 +65,13 @@ const contact=new T.ShaderMaterial({
  `
 })
 contactScene.add(new T.Mesh(new T.PlaneGeometry(2,2),contact))
-function renderModel(camera){
+function renderModel(camera: T.PerspectiveCamera | T.OrthographicCamera){
  modelTarget.setSize(canvas.width,canvas.height)
  renderer.setRenderTarget(modelTarget)
  renderer.render(scene,camera)
  renderer.setRenderTarget(null)
  contact.uniforms.projection.value.copy(camera.projectionMatrix)
- contact.uniforms.perspective.value=!!camera.isPerspectiveCamera
+ contact.uniforms.perspective.value=camera instanceof T.PerspectiveCamera
  renderer.render(contactScene,contactCamera)
 }
 const skyLight=new T.HemisphereLight(0xf5f8ff,0xf1eae4,1.76)
@@ -83,19 +84,19 @@ Object.assign(sun.shadow.camera,{left:-850,right:850,top:850,bottom:-850,near:10
 sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.35;sun.shadow.bias=-.00012
 sun.shadow.radius=3;sun.castShadow=true;scene.add(sun,sun.target)
 const white=0xfaf7ef, stone=0xbdb8b1, ink=0x303337, oak=0xd8b78e, metal=0xb7bdbe, linen=0xe7e1d6
-const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,40),materials=new Map()
-let parent,offset,ceil
-function group(p=parent){const g=new T.Group();p.add(g);return g}
-function mesh(geo,c,x,y,z,w,h,d){
+const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,40),materials=new Map<number,T.MeshStandardMaterial>()
+let parent = new T.Group(), offset = 0, ceil = CEILING.lower
+function group(p: T.Object3D=parent){const g=new T.Group();p.add(g);return g}
+function mesh(geo: T.BufferGeometry,c: number,x: number,y: number,z: number,w: number,h: number,d: number): T.Mesh<T.BufferGeometry,T.Material>{
   if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.83}))
-  const m=new T.Mesh(geo,materials.get(c));m.position.set(x-offset,y,z);m.scale.set(w,h,d)
+  const m=new T.Mesh(geo,materials.get(c)!);m.position.set(x-offset,y,z);m.scale.set(w,h,d)
   m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
-function box(x,z,w,d,y,h,c,r=0){
+function box(x: number,z: number,w: number,d: number,y: number,h: number,c: number,r=0){
   if(r)return mesh(new RoundedBoxGeometry(w,h,d,2,r),c,x+w/2,y+h/2,z+d/2,1,1,1)
   return mesh(cube,c,x+w/2,y+h/2,z+d/2,w,h,d)
 }
-function disk(x,z,r,y,h,c){return mesh(cylinder,c,x,y+h/2,z,r,h,r)}
+function disk(x: number,z: number,r: number,y: number,h: number,c: number){return mesh(cylinder,c,x,y+h/2,z,r,h,r)}
 // Keep the cut edge legible against the page and vary perpendicular faces
 // slightly so corners still read in the shade. Share one box across both floors.
 const wallGeometry=cube.clone(),wallColors=[]
@@ -106,8 +107,10 @@ for(let i=0;i<normals.count;i++){
   wallColors.push(tone,tone,tone)
 }
 wallGeometry.setAttribute('color',new T.Float32BufferAttribute(wallColors,3))
-const levels=[],walls=[],floors=[],ceilings=[]
-function start(i,end){
+type FloorPlate = T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>
+const levels: T.Group[] = [], walls: {m:T.Object3D;side:string;h:number}[] = []
+const floors: FloorPlate[] = [], ceilings: T.Object3D[] = []
+function start(i: number,end: number){
   const floor=i ? 'upper' : 'lower'
   parent=group(scene);levels.push(parent);offset=i*UPPER_OFFSET;ceil=CEILING[floor]
   const x=offset+PLAN_LEFT
@@ -116,24 +119,24 @@ function start(i,end){
     // The stair opening continues up to the landing.
     ceilings.push(box(x,1058,78,4,ceil,150,white),box(x,792,78,4,ceil,150,white),box(x+78,796,4,262,ceil,150,white),box(x-5,796,5,262,ceil,150,white),box(x,796,78,262,ceil+150,4,white))
   }
-  function slab(a,b,w,d){
+  function slab(a: number,b: number,w: number,d: number){
     box(a,b,w,d,-14,13,0xc4bfb6)
     const plate=box(a,b,w,d,-1,1,stone)
     plate.material=new T.MeshStandardMaterial({roughness:.86})
     const uv=plate.geometry.clone();plate.geometry=uv
     const attr=uv.attributes.uv,pos=uv.attributes.position
     for(let n=0;n<attr.count;n++)attr.setXY(n,(a-x+w*(.5+pos.getX(n)))/PLAN_WIDTH,(b-PLAN_TOP+d*(.5+pos.getZ(n)))/PLAN_WIDTH)
-    floors.push(plate)
+    floors.push(plate as FloorPlate)
   }
   for (const rect of slabs(floor)) slab(rect.x+offset,rect.z,rect.width,rect.depth)
   wall(x-20,109,20,end-89,'left');wall(x+396,109,20,end-89,'right')
 }
-function wall(x,z,w,d,side='inside',c=white){
+function wall(x: number,z: number,w: number,d: number,side='inside',c=white){
   const m=box(x,z,w,d,0,ceil,c)
   if(c===white){m.geometry=wallGeometry;m.material=wallMaterial}
   walls.push({m,side,h:ceil})
 }
-function windowFrame(x,z,w,n,sill,top,side){
+function windowFrame(x: number,z: number,w: number,n: number,sill: number,top: number,side: string){
   const g=group(),prev=parent;parent=g
   if(sill)box(x,z,w,13,0,sill,white)
   for(let j=0;j<=n;j++)box(x+(w-5)*j/n,z,5,9,sill,top-sill,ink)
@@ -141,14 +144,14 @@ function windowFrame(x,z,w,n,sill,top,side){
   if(top<ceil)box(x,z,w,13,top,ceil-top,white)
   walls.push({m:g,side,h:0});parent=prev
 }
-function toilet(x,z,angle=0){
+function toilet(x: number,z: number,angle=0){
   const last=parent;parent=group();parent.position.set(x-offset,0,z);parent.rotation.y=angle
   box(offset-17,-27,34,16,0,70,white,3)
   disk(offset,0,18,0,40,white).scale.z=24
   disk(offset,2,13,40,1,stone).scale.z=17
   parent=last
 }
-function staircase(upper){
+function staircase(upper: boolean){
   for(let j=upper?2:0;j<13;j++)box(83+offset,735+j*24.8,74,24.6,(j+1)*(270*396/420/14)-8-(upper?270*396/420:0),8,stone,1)
   if(upper){
     for(let z=796;z<1060;z+=5)box(669,z,1,1,0,90,white)
@@ -168,13 +171,13 @@ function staircase(upper){
 const chalk=0xf6f5f1, plaster=0xe4e3df, trim=0xcccac6, chrome=0x989ca0, birch=0xe2c4a0, dark=0x28282a
 const sphere=new T.SphereGeometry(1,32,24),leafShape=new T.SphereGeometry(1,10,8)
 const glow=new T.MeshBasicMaterial({color:0xfff4d7})
-function placed(x,z,angle,build){
+function placed(x: number,z: number,angle: number,build: () => void){
  const prev=parent
  parent=group();parent.position.set(x-offset,0,z);parent.rotation.y=angle
  build()
  parent=prev
 }
-function plant(x,z,y,r,pot=linen){
+function plant(x: number,z: number,y: number,r: number,pot=linen){
  disk(x,z,r,y,r*1.45,pot)
  disk(x,z,r*.87,y+r*1.45,.5,0x524934)
  for(let j=0;j<13;j++){
@@ -185,7 +188,7 @@ function plant(x,z,y,r,pot=linen){
  }
 }
 // Displace the covers locally so the pinstripes follow the fabric.
-function duvet(x,z,w,d,y,h,c,striped=false){
+function duvet(x: number,z: number,w: number,d: number,y: number,h: number,c: number,striped=false){
  const geo=new RoundedBoxGeometry(w,h,d,15,h*.42)
  const pos=geo.attributes.position,colors=[]
  for(let i=0;i<pos.count;i++){
@@ -199,20 +202,21 @@ function duvet(x,z,w,d,y,h,c,striped=false){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  geo.computeVertexNormals()
  const m=mesh(geo,c,x+w/2,y+h/2,z+d/2,1,1,1)
- m.material=m.material.clone()
- m.material.vertexColors=true
+ const material=(m.material as T.MeshStandardMaterial).clone()
+ m.material=material
+ material.vertexColors=true
  if(striped){
   const el=document.createElement('canvas');el.width=64;el.height=4
-  const ctx=el.getContext('2d')
+  const ctx=el.getContext('2d')!
   ctx.fillStyle='#fff';ctx.fillRect(0,0,64,4)
   ctx.fillStyle='#776860';ctx.fillRect(0,0,4,4)
   const map=new T.CanvasTexture(el)
   map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   for(let i=0;i<pos.count;i++)geo.attributes.uv.setXY(i,(pos.getX(i)+.58*Math.sin(pos.getZ(i)*.12))/5.8,.5)
-  m.material.map=map
+  material.map=map
  }
 }
-function flowers(x,z,y,r,color){
+function flowers(x: number,z: number,y: number,r: number,color: number){
  mesh(sphere,0x99af9f,x,y+r,z,r,r,r)
  disk(x,z,r*.53,y+r,r*1.55,0x99af9f)
  for(let j=0;j<11;j++){
@@ -223,7 +227,7 @@ function flowers(x,z,y,r,color){
   mesh(leafShape,j%4?color:linen,x+dx,y+h,z+dz,r*.39,r*.53,r*.38)
  }
 }
-function painting(x,z,y,w,h,angle){
+function painting(x: number,z: number,y: number,w: number,h: number,angle: number){
  placed(x,z,angle,()=>{
   box(offset-w/2,-1,w,2,y,h,oak)
   box(offset-w/2+2,1,w-4,.5,y+2,h-4,0x218d94)
@@ -235,7 +239,7 @@ function painting(x,z,y,w,h,angle){
  })
 }
 // Three glass-fronted sections with recessed shelves and drawers.
-function cabinet(x,z,w,h,angle,c,open=false){
+function cabinet(x: number,z: number,w: number,h: number,angle: number,c: number,open=false){
  placed(x,z,angle,()=>{
   const a=offset-w/2
   box(a,-18,w,36,4,h-4,c,1)
@@ -259,16 +263,18 @@ function cabinet(x,z,w,h,angle,c,open=false){
   }
  })
 }
-const factories = new Map()
-const templates = new Map()
+type Template = { origin: T.Group; cutawayHeight: number; shades: number[] }
+const factories = new Map<CatalogId, () => Template>()
+const templates = new Map<CatalogId, Template>()
 const originals = new Map(ORIGINAL.items.map(item => [item.id, item]))
-function furniture(id, build, shadows = undefined, cutawayHeight = 1, shades = []) {
+function furniture(id: string, build: () => void, shadows?: () => void, cutawayHeight = 1, shades: number[] = []) {
  const item = originals.get(id)
+ if (!item) throw new Error('Unknown Original item ' + id)
  factories.set(item.catalogId, () => {
   const previous = parent, previousOffset = offset
   offset = item.floor === 'upper' ? UPPER_OFFSET : 0
   const origin = new T.Group()
-  const local = (container) => {
+  const local = (container: T.Group) => {
    const aligned = group(container)
    aligned.rotation.y = -rotationY(item.yawDeg)
    const authored = group(aligned)
@@ -287,17 +293,17 @@ function furniture(id, build, shadows = undefined, cutawayHeight = 1, shades = [
  })
 }
 
-function itemShadow(x,z,w,d,y) {
+function itemShadow(x: number,z: number,w: number,d: number,y?: number) {
  shadow(parent,x-offset,z,w,d,y)
 }
 
-function template(catalogId) {
+function template(catalogId: CatalogId) {
  if (!templates.has(catalogId)) {
   const build = factories.get(catalogId)
   if (!build) throw new Error('Missing furniture factory for ' + catalogId)
   templates.set(catalogId, build())
  }
- return templates.get(catalogId)
+ return templates.get(catalogId)!
 }
 
 start(0,FLOOR_END.lower)
@@ -397,7 +403,7 @@ furniture('lower-kitchen-runner', () => {
 box(328,1075,146,77,0,1,0xa5a6a3)
 for(let i=0;i<7;i++)for(let j=0;j<3;j++)box(335+20*i,1084+23*j,12,12,1,.2,linen).rotation.y=.785
 })
-function chair(x,z,a,seat=43,c=ink){
+function chair(x: number,z: number,a: number,seat=43,c=ink){
  placed(x,z,a,()=>{
   for(const i of [-15,15])for(const j of [-15,15])disk(i,j,1.3,0,seat,ink)
   box(-20,-19,40,38,seat,4,c,2)
@@ -560,16 +566,16 @@ parent=levels[1]
 const suite=group(), overhead=group(), mirrors=group()
 ceilings.push(overhead,mirrors)
 
-function mirror(geo,x,y,z,angle){
+function mirror(geo: T.BufferGeometry,x: number,y: number,z: number,angle: number){
  const m=new Reflector(geo,{textureWidth:640,textureHeight:640,color:0xb8bcbf,multisample:0})
  m.position.set(x-offset,y,z);m.rotation.y=angle;mirrors.add(m)
 }
-function glass(x,z,w,d,h){
+function glass(x: number,z: number,w: number,d: number,h: number){
  const m=box(x,z,w,d,1,h,white)
  m.material=new T.MeshPhysicalMaterial({color:0xc6dce1,transparent:true,opacity:.105,roughness:.1,depthWrite:false})
  m.castShadow=false
 }
-function tile(x,z,w,d,y,h,c,step,plane){
+function tile(x: number,z: number,w: number,d: number,y: number,h: number,c: number,step: number,plane: 'floor' | 'wall'){
  box(x,z,w,d,y,h,c)
  const grout=plane==='floor'?0x98958f:0xb5b5b2
  if(plane==='floor'){
@@ -666,7 +672,7 @@ for(let i=0;i<6;i++){
  box(946,z,2,12,103,16+i%3*2,i%2?oak:ink)
  box(945,z+1,1,10,104,14+i%3*2,[0xb69a7e,0xb7c5ca,linen][i%3])
 }
-function bedroomTable(x,z,h){
+function bedroomTable(x: number,z: number,h: number){
  disk(x,z,17,h,2,chalk)
  for(let i=0;i<3;i++)disk(x+12*Math.cos(i*2.094),z+12*Math.sin(i*2.094),1.3,0,h,oak)
 }
@@ -706,7 +712,7 @@ box(647,1135,72,10,205,ceil-205,chalk)
 const sharedBath=group(levels[1])
 parent=sharedBath
 // Narrow white vertical tiles, including the apron of the tub.
-function flutedTile(x,z,w,h,angle){
+function flutedTile(x: number,z: number,w: number,h: number,angle: number){
  placed(x,z,angle,()=>{
   box(offset,0,w,1,0,h,0xf0efeb)
   for(let u=5;u<w;u+=5)box(offset+u,1,.26,.2,0,h,0xaca9a4)
@@ -785,7 +791,7 @@ box(677,720,5,42,41,40,stone,2)
 // Room 1 faces +Z (the children's bath end), Room 2 faces -Z (service balcony).
 const kidsShell=group(levels[1]), sage=0x93b0a6, rose=0xd6af9e
 parent=kidsShell
-function stripe(x,z,w,d,c){
+function stripe(x: number,z: number,w: number,d: number,c: number){
  box(x,z,w,d,0,103,c)
  box(x-.2,z-.2,w+.4,d+.4,0,5,chalk)
 }
@@ -815,7 +821,7 @@ for(const [x,z,w] of [[647,475,74],[755,1062,74]]){
  box(x+(side?9:5),z+(side?8:-4),side?4:13,side?13:4,91,3,chrome)
 }
 parent=kidsShell
-function ac(x,z,angle){
+function ac(x: number,z: number,angle: number){
  const p=parent;parent=group();parent.position.set(x-offset,0,z);parent.rotation.y=angle
  box(offset-39,-9,78,18,191,29,chalk,2)
  box(offset-34,8.9,68,.5,193,5,trim,.15)
@@ -902,10 +908,10 @@ for(let j=0;j<9;j++)disk(779+j%3*6,1193+j*10,3,75,7+j%4*3,[rose,white,chrome][j%
 })
 // The two facades overlook trees. Paint an estimated canopy at a distance
 // so the view shifts behind the glazing as the camera moves.
-const exteriors=[]
+const exteriors: T.Object3D[]=[]
 function streetView(){
  const el=document.createElement('canvas');el.width=1536;el.height=1024
- const c=el.getContext('2d'),sky=c.createLinearGradient(0,0,0,1024)
+ const c=el.getContext('2d')!,sky=c.createLinearGradient(0,0,0,1024)
  sky.addColorStop(0,'#a4cce1');sky.addColorStop(.51,'#edf6f7');sky.addColorStop(1,'#a5b586')
  c.fillStyle=sky;c.fillRect(0,0,1536,1024)
  let seed=41
@@ -919,7 +925,7 @@ function streetView(){
    c.fillStyle='#fff9ea';c.fillRect(x-4,y+59+j*69,318,7)
   }
  }
- function crown(x,y,r,palette){
+ function crown(x:number,y:number,r:number,palette:string[]){
   for(let i=0;i<58;i++){
    const angle=rand()*Math.PI*2,d=rand()*r
    const a=x+Math.sin(angle)*d,b=y+Math.cos(angle)*d*.74
@@ -933,7 +939,7 @@ function streetView(){
  }
  c.globalAlpha=.65
  for(let j=0;j<34;j++)crown(rand()*1536,454+rand()*515,124,['#7f9b71','#a9bd81','#b0b974','#6d8c68','#cf925b'])
- function branch(x,y,angle,len,width,depth){
+ function branch(x:number,y:number,angle:number,len:number,width:number,depth:number){
   const a=x+Math.sin(angle)*len,b=y-Math.cos(angle)*len
   c.strokeStyle='#655e4e';c.lineWidth=width;c.lineCap='round'
   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+a)/2+len*.09,(y+b)/2,a,b);c.stroke()
@@ -961,11 +967,11 @@ streetView()
 // Grounding shadows remain visible even in the enclosed perspective views.
 const shadowTile=document.createElement('canvas')
 shadowTile.width=shadowTile.height=128
-const ctx=shadowTile.getContext('2d'),shade=ctx.createRadialGradient(64,64,0,64,64,64)
+const ctx=shadowTile.getContext('2d')!,shade=ctx.createRadialGradient(64,64,0,64,64,64)
 shade.addColorStop(0,'#33271880');shade.addColorStop(.65,'#33271845');shade.addColorStop(1,'#33271800')
 ctx.fillStyle=shade;ctx.fillRect(0,0,128,128)
 const soft=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowTile),transparent:true,depthWrite:false})
-function shadow(g,x,z,w,d,y=.4){
+function shadow(g: T.Object3D,x: number,z: number,w: number,d: number,y=.4){
  const m=new T.Mesh(new T.PlaneGeometry(w,d),soft)
  m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.raycast=()=>{};g.add(m)
 }
@@ -979,11 +985,12 @@ for(let i=0;i<13;i++)shadow(lower,119,748+i*24.8,120,48)
 const solidMaterials=new Set(materials.values())
 const batchMaterial=new T.MeshStandardMaterial({roughness:.83})
 const dynamic=new Set([...walls.map(w=>w.m),...ceilings,hallCeiling])
-function batchParts(g){
- for(const child of g.children)if(child.isGroup)batchParts(child)
+function batchParts(g: T.Object3D){
+ for(const child of g.children)if(child instanceof T.Group)batchParts(child)
  for(const geometry of [cube,cylinder,leafShape]){
-  const parts=g.children.filter(m=>m.geometry===geometry&&!dynamic.has(m)&&
-   solidMaterials.has(m.material)&&m.castShadow)
+  const parts=g.children.filter((m): m is T.Mesh<T.BufferGeometry,T.MeshStandardMaterial> =>
+   m instanceof T.Mesh && m.geometry===geometry && !dynamic.has(m) &&
+   solidMaterials.has(m.material) && m.castShadow)
   if(parts.length<8)continue
   const batch=new T.InstancedMesh(geometry,batchMaterial,parts.length)
   parts.forEach((m,i)=>{
@@ -997,9 +1004,9 @@ function batchParts(g){
  }
 }
 for(const level of levels)batchParts(level)
-function surface(index){
+function surface(index: number){
  const tile=document.createElement('canvas');tile.width=tile.height=1024
- const ctx=tile.getContext('2d');ctx.fillStyle=['#bcbab7','#daba94','#996c50'][index];ctx.fillRect(0,0,1024,1024)
+ const ctx=tile.getContext('2d')!;ctx.fillStyle=['#bcbab7','#daba94','#996c50'][index];ctx.fillRect(0,0,1024,1024)
  let seed=35;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
  const cols=index?21:5,unit=1024/cols
  for(let i=0;i<cols;i++){
@@ -1023,20 +1030,22 @@ return {
  template, bedroomDoor, kidsDoors, hallCeiling, kidsShell, exteriors, entryPlants, officeGlass,
  landing, bathBottles, bathWalls, hallStorage, laundry, kidsCabinets, suite, wardrobe,
  dispose() {
-  const geometries = new Set(), mats = new Set(materials.values()), maps = new Set(finishes)
+  const geometries = new Set<T.BufferGeometry>()
+  const mats = new Set<T.Material>(materials.values())
+  const maps = new Set<T.Texture>(finishes)
   for (const root of [scene, contactScene, ...Array.from(templates.values(), value => value.origin)]) root.traverse(object => {
    if (object instanceof Reflector) object.dispose()
-   if (object.isInstancedMesh) object.dispose()
-   if (object.geometry) geometries.add(object.geometry)
-   if (object.material) {
-    const material = object.material
-    mats.add(material)
-    if (material.map) maps.add(material.map)
-   }
+   if (object instanceof T.InstancedMesh) object.dispose()
+   if (!(object instanceof T.Mesh)) return
+   geometries.add(object.geometry)
+   const material: T.Material & {map?: T.Texture | null} = object.material
+   mats.add(material)
+   if (material.map) maps.add(material.map)
   })
   geometries.forEach(geometry => geometry.dispose())
   mats.forEach(material => material.dispose())
   maps.forEach(map => map.dispose())
+  depthTexture.dispose()
   sun.shadow.dispose()
   modelTarget.dispose()
   renderer.dispose()

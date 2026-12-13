@@ -72,7 +72,8 @@ export function createFurniture(levels: readonly T.Group[], template: (id: Catal
 
   return {
     sync(id: string, items: readonly Item[]) {
-      if (id !== designId) {
+      let changed = id !== designId
+      if (changed) {
         dispose()
         designId = id
       }
@@ -82,6 +83,7 @@ export function createFurniture(levels: readonly T.Group[], template: (id: Catal
         if (!item || item.catalogId !== instance.item.catalogId || item.floor !== instance.item.floor) {
           remove(instance)
           instances.delete(key)
+          changed = true
         }
       }
       for (const item of items) {
@@ -93,11 +95,15 @@ export function createFurniture(levels: readonly T.Group[], template: (id: Catal
           update(instance, item)
         } else update(instance, item, instance.item.color !== item.color)
         instance.item = item
+        changed = true
       }
+      return changed
     },
     setVisibility(value: boolean) {
+      if (shown === value) return false
       shown = value
       for (const { root } of instances.values()) root.visible = shown
+      return true
     },
     setCutaway(value: boolean) {
       cutaway = value
@@ -112,6 +118,7 @@ export function createFurniture(levels: readonly T.Group[], template: (id: Catal
       if (instance) update(instance, instance.item)
     },
     pick(floor: Floor, ray: T.Ray): Item | undefined {
+      levels[levelIndex[floor]].updateMatrixWorld(true)
       active.ray.copy(ray)
       let closest: Item | undefined
       let distance = Infinity

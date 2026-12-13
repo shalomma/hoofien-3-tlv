@@ -109,7 +109,9 @@ export function patchItem(items: readonly Item[], id: string, patch: Patch): rea
       width: patch.width ?? patch.depth ?? item.width, depth: patch.width ?? patch.depth ?? item.depth,
     } : {}),
   }
-  if (Object.entries(next).every(([key, value]) => item[key as keyof Item] === value)) return items
+  const equal = (a: Item[keyof Item], b: Item[keyof Item]) =>
+    typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : a === b
+  if (Object.entries(next).every(([key, value]) => equal(item[key as keyof Item], value))) return items
   if (!/^#[0-9a-f]{6}$/.test(next.color)) throw new Error('Use a six-digit hex color.')
   const error = placementError(next)
   if (error) throw new Error(error)
@@ -118,9 +120,10 @@ export function patchItem(items: readonly Item[], id: string, patch: Patch): rea
 
 function withNewItem(items: readonly Item[], item: Item, widthCm: number): readonly Item[] {
   if (!item.id || items.some(candidate => candidate.id === item.id)) throw new Error('Item ID already exists.')
-  if (placementError(item) === 'Height must fit below the ceiling.') throw new Error('Height must fit below the ceiling.')
   const placed = nearbyPlacement(item, items, widthCm)
   if (!placed) throw new Error('There is no place for this item on the floor at its current size.')
+  const error = placementError(placed)
+  if (error) throw new Error(error)
   return [...items, placed]
 }
 

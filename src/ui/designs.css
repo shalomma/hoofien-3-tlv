@@ -1,3 +1,4 @@
+#dock{z-index:2}
 #design-actions{
  position:absolute;left:var(--edge);bottom:var(--controls-bottom);display:flex;gap:6px;z-index:1;
 }
