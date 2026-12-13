@@ -3,59 +3,191 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hoofien 3 · Apartment study</title>
 <style>
-*{box-sizing:border-box}
-:root{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#26372e;background:#f1efe9;--ink:#29473e;--line:#d7d7ce}
-body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh}
-header,footer,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-header,footer{padding:16px 3%;justify-content:space-between;background:#fcfbf7}
-header{border-bottom:1px solid var(--line)}
-footer{border-top:1px solid var(--line)}
-h1{margin:0;font:normal 1.7rem Georgia,serif;letter-spacing:-1px}
-small{font-size:.72rem;letter-spacing:1.7px;text-transform:uppercase;color:#686d60}
-button,select,input{font:inherit;color:inherit;border:1px solid var(--line);background:#fff;border-radius:9px;min-height:42px;padding:8px 14px;cursor:pointer}
-button:hover,select:hover{border-color:#658778}
-button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
-main{position:relative;min-height:300px;flex:1;background:radial-gradient(#faf9f5,#ebe9e2)}
-canvas{width:100%;height:100%;display:block;cursor:grab}
-canvas:active{cursor:grabbing}
-#tools{position:absolute;right:16px;top:16px;display:grid;gap:5px}
-#tools button{background:#fffefaea;font-size:1.25rem;min-width:44px;padding:6px}
-#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:.86rem;color:#4f594e;white-space:nowrap;background:#fcfbf7dc;padding:6px 12px;border-radius:6px;pointer-events:none}
-#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#eae8e1}
-#spec{line-height:1.5}#dims{font-variant-numeric:tabular-nums}
-dialog{width:min(92%,450px);border:none;border-radius:18px;background:#fcfbf7;color:inherit;line-height:1.55;padding:28px;box-shadow:0 16px 65px #202b2033}
-dialog::backdrop{background:#15211860}h2{font:normal 1.6rem Georgia,serif;margin:0 0 10px}form input{width:110px;cursor:text;font-size:1.05rem;border-color:#767676}form button[type=submit]{background:var(--ink);color:#fff}
-:focus-visible{outline:3px solid #967342;outline-offset:2px}
-[data-view^="room"]::before,.marker::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:.4em;border-radius:50%;background:#e4ad99;box-shadow:inset 0 0 0 1px #0001}
-[data-view="room2"]::before,.room2::before{background:#9cac8d}
-.marker{position:absolute;transform:translate(-50%,-50%);padding:7px 10px;min-height:34px;box-shadow:0 2px 10px #20271e22;white-space:nowrap;font-size:.87rem;font-weight:500}
-.marker:hover{background:#f6f4ec}
-#tools{z-index:1}
-@media(max-width:1110px){
-header,footer{padding:10px 12px;gap:8px}nav{order:3;width:100%;gap:3px}nav button{flex:auto}
-@media(max-width:680px){
-nav{display:grid;grid-template-columns:repeat(4,1fr)}
-nav button{padding-inline:3px}nav button[data-view="bedroom"]{grid-column:span 2}
-.marker{font-size:.78rem;padding:6px}
+:root{
+ font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:#223630;--green:#214e40;--line:#dedfd9;--edge:clamp(16px,2.5vw,44px);
+ --shadow:0 2px 5px #24382609,0 6px 18px #2438260a;
 }
-button,select{padding:6px 9px;font-size:.86rem}#tools{top:8px;right:8px}
-#spec{font-size:.9rem}#hint{font-size:.74rem}footer .row{gap:5px}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(310px,1fr) auto}
+button,select,input{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 15px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #b87627;outline-offset:2px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px var(--edge);border-bottom:1px solid var(--line);gap:10px}
+h1,h2{font:normal clamp(24px,1.3rem + .55vw,32px) Georgia,serif;letter-spacing:-.04em;margin:0}
+h1{display:flex;align-items:center;gap:12px}
+h1 svg{width:36px;height:36px;color:var(--green)}
+#reference{justify-self:end}
+nav{display:flex;padding:4px;background:#f1f2ee;border-radius:14px}
+nav button{flex:1 0 auto;background:transparent;border:none;padding-inline:20px;border-radius:10px}
+nav [aria-pressed=true]{background:var(--green);color:white;box-shadow:0 2px 4px #15292120}
+main{position:relative;background:radial-gradient(#5368581a .8px,transparent 1px) center/18px 18px,#f6f6f2}
+canvas,#photo{display:block;width:100%;height:100%;position:absolute;inset:0}
+canvas{cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+main:not(.interior) canvas{filter:drop-shadow(0 13px 10px #4937261c)}
+#photo{object-fit:contain;background:#eeefeb}
+#spec{position:absolute;top:24px;left:var(--edge)}
+#spec h2{font-size:clamp(26px,1.4rem + 1vw,38px)}
+#dims{font-size:13px;color:#56665e}
+#scale{padding:0 10px;background:transparent;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-size:13px}
+#tools,#settings{display:flex;position:absolute;background:white;box-shadow:var(--shadow);border:1px solid var(--line);border-radius:15px;padding:4px}
+#tools{right:var(--edge);top:24px;flex-direction:column;z-index:1}
+#tools button{width:44px;padding:0;border:none}
+#tools svg{width:21px;height:21px}
+#settings{left:50%;transform:translateX(-50%);bottom:calc(100% + 20px);align-items:center}
+#settings label{display:flex;align-items:center;position:relative}
+#settings label:before{content:"";width:19px;height:19px;border:1px solid #0001;border-radius:6px;background:var(--finish);position:absolute;left:12px;pointer-events:none}
+select{appearance:none;border:none;padding:0 33px 0 42px;font-weight:500}
+#settings label svg{position:absolute;right:10px;pointer-events:none;width:16px}
+#settings label:after{content:"";height:24px;border-right:1px solid var(--line)}
+#furniture{border:0;gap:10px}
+#furniture:after{content:"";width:32px;height:19px;background:radial-gradient(circle at 10px,white 7px,transparent 8px),#939b97;border-radius:20px}
+#furniture[aria-pressed=true]:after{background:radial-gradient(circle at 22px,white 7px,transparent 8px),var(--green)}
+#hint{position:absolute;bottom:36px;left:var(--edge);display:flex;align-items:center;gap:7px;color:#57655e;font-size:13px;pointer-events:none}
+.interior #spec,.interior #hint{background:#fffffff2;border-radius:13px;padding:10px 16px}
+.interior #hint{bottom:26px}
+footer{display:flex;gap:14px;justify-content:safe center;overflow-x:auto;scroll-snap-type:x proximity;padding:18px var(--edge) max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+footer button{position:relative;flex:0 1 216px;min-width:144px;height:clamp(84px,12vh,130px);scroll-snap-align:center;border:0;isolation:isolate;color:white;justify-content:start;align-items:end;padding:13px;background:#37403b}
+footer img,footer button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:-1}
+footer button:before{content:"";background:linear-gradient(transparent 25%,#101811cf);z-index:0}
+footer span{position:relative;text-shadow:0 1px 3px #0007}
+footer [aria-pressed=true]{box-shadow:0 0 0 3px white,0 0 0 5px var(--green)}
+dialog{width:min(92%,450px);box-sizing:border-box;border:none;border-radius:18px;color:inherit;line-height:1.55;padding:24px}
+dialog::backdrop{background:#15211866}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+input{width:75px;cursor:text;font-size:16px}
+[type=submit]{background:var(--green);color:white}
+@media(hover:hover){
+ button:hover,select:hover{background-color:#edf1ed}
+ nav [aria-pressed=true]:hover{background:#183e33}
+ footer button:hover{filter:brightness(1.12)}
+}
+@media(max-width:960px){
+ #hint{display:none}
+ footer{gap:11px}
+}
+@media(max-width:740px){
+ header{grid-template-columns:1fr auto;padding-block:8px}
+ h1{gap:8px}h1 svg{width:29px;height:29px}
+ nav{grid-row:2;grid-column:1/-1;padding:3px}
+ nav button{padding-inline:6px}
+ #spec,#tools{top:12px}
+ #spec h2{font-size:23px}
+ #scale{padding:0 5px}
+ #dims,#scale{font-size:12px}
+ #settings button{padding-inline:10px}
+ select{font-size:16px;padding-left:37px;padding-right:26px}
+ #settings label svg{right:6px}
+ footer{padding-block:13px max(13px,env(safe-area-inset-bottom))}
+ footer button{min-width:139px;height:80px;padding:10px;font-size:13px}
+}
+@media(max-aspect-ratio:1/1){
+ main:not(.interior) canvas{top:65px;height:calc(100% - 138px)}
+ #tools{flex-direction:row;top:6px}
+ #spec{top:8px}
+ .interior #spec{padding:6px 10px}
+ .interior #dims,.interior #scale{display:none}
+ #hint{display:none}
+}
+@media(max-width:420px){
+ #tools{padding:1px;right:10px}
+ #spec{left:12px}
+ #spec h2{font-size:21px}
+ .interior #spec h2{font-size:18px}
+}
+@media(max-width:460px) and (orientation:portrait){
+ footer button{min-width:clamp(126px,37vw,139px)}
+}
+@media(max-width:360px){
+ .interior #spec{padding-inline:6px}
+ .interior #spec h2{font-size:16px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body{grid-template-rows:auto minmax(195px,1fr) auto}
+ header{grid-template-columns:1fr auto 1fr;padding-block:4px}
+ nav{grid-area:auto;padding:2px}
+ nav button,#reference{padding-inline:8px;font-size:13px}
+ nav svg,h1 svg,#hint{display:none}
+ h1{font-size:20px}
+ #spec{top:6px;left:8px}#spec h2{font-size:18px}
+ #dims{display:block;max-width:112px;font-size:11px;text-wrap:balance}
+ .interior #dims,.interior #scale{display:none}
+ #tools{top:6px;right:8px}
+ footer{padding:7px 10px;gap:9px}
+ footer button{height:48px;min-width:110px;padding:6px;font-size:12px}
+}
+#dock{position:relative}
+#actions{display:none}
+@media(max-width:740px),(max-height:540px) and (orientation:landscape){
+ #actions{display:flex;gap:8px;padding:8px 12px max(8px,env(safe-area-inset-bottom));background:white;border-top:1px solid var(--line)}
+ #actions button{padding:0 8px}
+ #actions [aria-controls]{flex:1}
+ #actions [aria-expanded=true],#expand[aria-pressed=true]{background:var(--green);color:white}
+ #expand{width:44px}
+ #dock #settings,footer{display:none;position:absolute;bottom:calc(100% + 8px);box-shadow:0 3px 20px #172b2026}
+ #dock[data-open=settings] #settings,#dock[data-open=rooms] footer{display:flex}
+ footer{left:0;right:0;bottom:100%;background:white;padding-block:12px}
+ body.expanded{grid-template-rows:minmax(195px,1fr) auto}
+ .expanded header,.expanded #spec{display:none}
+ main:not(.interior) canvas{height:100%;top:0}
+ #hint{display:none}
+}
+@media(max-width:740px) and (orientation:portrait){
+ main:not(.interior) canvas{top:60px;height:calc(100% - 60px)}
+ main:not(.interior) #spec h2{display:none}
+ main:not(.interior) #spec{top:0;left:16px}
+ #dims{display:block;margin-top:11px}
+ #scale{padding:0;min-height:40px}
+ #tools{top:8px;right:10px}
+}
+@media(max-width:355px){
+ #actions{gap:5px;padding-inline:6px}
+ #actions button{font-size:13px;gap:5px}
+ #dims{font-size:11px}
+ main:not(.interior) #spec{left:8px}
+ #tools{right:5px}
 }
 </style></head><body>
-<header><h1>Hoofien 3</h1>
-<nav aria-label="View"><button data-view="lower">Lower floor</button><button data-view="upper">Upper floor</button><button data-view="living">Living room</button><button data-view="kitchen">Kitchen</button><button data-view="bedroom">Primary bedroom</button><button data-view="room1">Room 1</button><button data-view="room2">Room 2</button></nav>
-<button id="reference">View plan</button></header>
+<header>
+<h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 9 16 2l14 7v14l-14 7L2 23zM2 9l14 7 14-7M16 16v14M2 16l14 7 14-7M9 5.5l14 7v7"/></svg>Hoofien 3</h1>
+<nav aria-label="Floor">
+<button data-view="lower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5z"/><path fill="currentColor" d="m2 15 4-2 6 3 6-3 4 2-10 5z"/></svg>Lower floor</button>
+<button data-view="upper"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m2 8 10-5 10 5-10 5z"/><path d="m2 15 4-2 6 3 6-3 4 2-10 5z"/></svg>Upper floor</button>
+</nav>
+<button id="reference"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 14h5m4 0h9M12 3v5m0 4v2"/></svg><span>View plan</span></button>
+</header>
 <main>
-<canvas aria-label="3D apartment. Use the view buttons to switch between floors and interior perspectives."></canvas>
+<canvas aria-label="3D apartment. Use the floor and room buttons to switch views."></canvas>
+<section id="spec"><h2></h2><span id="dims" role="status"></span><button id="scale" title="Adjust estimated scale">Adjust scale</button></section>
+<div id="tools">
+<button id="plus" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1 7"/></svg></button>
+</div>
+<div id="hint"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3"/></svg><span></span></div>
 <img hidden id="photo" alt="">
-<div id="tools"><button id="reset" aria-label="Reset view" title="Reset view">↺</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
-<div id="hint"></div>
 </main>
-<footer><div id="spec"><small>Estimated interior</small><div id="dims" role="status"></div></div>
-<div class="row"><button id="scale">Adjust scale</button>
-<label for="finish">Floor</label><select id="finish"><option>Grey tile</option><option>Light oak</option><option>Walnut</option></select>
-<button id="furniture" aria-pressed="true">Furniture</button></div></footer>
-<dialog id="modal"><h2>Calibrate the plan</h2>
+<div id="dock">
+<div id="actions">
+<button aria-expanded="false" aria-controls="rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Rooms</button>
+<button aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>Customize</button>
+<button id="expand" aria-label="Expand view" title="Expand view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</div>
+<div id="settings">
+<label><select id="finish" aria-label="Floor finish"><option>Grey tile</option><option>Light oak</option><option>Walnut</option></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label>
+<button id="furniture" aria-pressed="true">Furniture</button>
+</div>
+<footer id="rooms" aria-label="Room views">
+<button data-view="living"><img src="assets/images/floor-1-window.jpeg" alt=""><span>Living room</span></button>
+<button data-view="kitchen"><img src="assets/images/floor-1-kitchen.jpeg" alt=""><span>Kitchen</span></button>
+<button data-view="bedroom"><img src="assets/images/floor-2-parents.jpeg" alt=""><span>Primary bedroom</span></button>
+<button data-view="room1"><img src="assets/images/floor-2-room-2.jpeg" alt=""><span>Room 1</span></button>
+<button data-view="room2"><img src="assets/images/floor-2-room-1.jpeg" alt=""><span>Room 2</span></button>
+</footer>
+</div>
+<dialog id="modal" aria-labelledby="scaleTitle"><h2 id="scaleTitle">Calibrate the plan</h2>
 <p>The balcony opening spans about 650 pixels across and 376 pixels high in the photo. Assuming it reaches the 2.44 m ceiling and spans the room, that suggests a width of about 4.2 m.</p>
 <p>The drawing marks 2.44 m and 2.47 m ceilings and a 2.70 m floor rise. The JPEG has no reliable print size. Horizontal dimensions are estimates.</p>
 <form><label for="width">Living room width in centimetres</label>
@@ -4468,6 +4600,7 @@ const finishes=[0,1,2].map(surface)
 const floorChoice=[0,1]
 function applyFinish(){
  const index=upper?1:0
+ $('#settings').style.setProperty('--finish',['#bdb8b1','#dbba90','#79543c'][floorChoice[index]])
  $('#finish').selectedIndex=floorChoice[index]
  for(const f of floors){
    f.material.map=finishes[floorChoice[index]]
@@ -4478,7 +4611,7 @@ function applyFinish(){
 $('#finish').onchange=()=>{if(!photo.hidden)ref.click();floorChoice[upper?1:0]=$('#finish').selectedIndex;applyFinish();draw()}
 const viewNames=Array.from(document.querySelectorAll('[data-view]'),b=>b.dataset.view)
 const linkedView=()=>viewNames.includes(location.hash.slice(1))?location.hash.slice(1):'lower'
-let view=linkedView(),width=420,cam,controls,inner,upper,drag,baseFov
+let view=linkedView(),width=420,cam,controls,inner,upper,baseFov
 const photo=$('#photo'),ref=$('#reference')
 function draw(){
  if(!cam)return
@@ -4490,36 +4623,53 @@ function draw(){
   m.position.y=m.scale.y/2
  }
  renderer.render(scene,cam)
- if(view==='upper')positionLabels()
 
 }
-const labels=Object.entries(children).map(([id,room])=>{
- const button=document.createElement('button')
- button.className='marker '+id
- button.textContent=room.label
- button.onclick=()=>change(id)
- button.hidden=true
- $('main').append(button)
- return {room,button}
-})
-function positionLabels(){
- const w=canvas.clientWidth,h=canvas.clientHeight
- const scale=Math.min(w/1131,h/1600)
- for(const {room,button} of labels){
-   const [x,z]=room.center
-   let px,py
-   if(photo.hidden){
-     const p=levels[1].localToWorld(new T.Vector3(x-511,89,z)).project(cam)
-     px=(p.x+1)*w/2;py=(1-p.y)*h/2
-   }else{
-     px=w/2+(x-565.5)*scale;py=h/2+(z-800)*scale
-   }
-   button.hidden=px<35||px>w-35||py<17||py>h-17
-   button.style.left=px+'px';button.style.top=py+'px'
+const dock=$('#dock'),expand=$('#expand')
+const mobile=()=>$('#actions').clientHeight>0
+function openPanel(id){
+ dock.dataset.open=id
+ for(const button of dock.querySelectorAll('[aria-controls]')){
+   button.setAttribute('aria-expanded',button.getAttribute('aria-controls')===id)
+ }
+ if(id==='rooms')$('#rooms [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
+}
+for(const button of dock.querySelectorAll('[aria-controls]')){
+ button.onclick=()=>{
+   const id=button.getAttribute('aria-controls')
+   openPanel(dock.dataset.open===id?'':id)
  }
 }
+function expandView(active){
+ document.body.classList.toggle('expanded',active)
+ expand.setAttribute('aria-pressed',active)
+ expand.title=active?'Restore view':'Expand view'
+ expand.setAttribute('aria-label',expand.title)
+ $('#expand path').setAttribute('d',active?'M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4':'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6')
+}
+expand.onclick=()=>{openPanel('');expandView(!document.body.classList.contains('expanded'))}
+document.addEventListener('pointerdown',e=>{
+ if(dock.dataset.open&&!dock.contains(e.target))openPanel('')
+})
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||$('#modal').open)return
+ if(dock.dataset.open){
+   dock.querySelector('[aria-controls="'+dock.dataset.open+'"]').focus()
+   openPanel('')
+ }else if(document.body.classList.contains('expanded'))expandView(false)
+ else if(!photo.hidden)ref.click()
+})
+const pointers=new Map()
+let lastWidth,lastHeight
+function showReference(show){
+ photo.hidden=!show
+ for(const id of ['tools','spec','hint','settings'])$('#'+id).hidden=show
+ $('[aria-controls=settings]').hidden=show
+ expand.hidden=show
+ $('#reference span').textContent=show?'Back to 3D':inner?'View photo':'View plan'
+}
 function change(next){
- drag=null
+ pointers.clear()
  view=next
  const bedroom=view==='bedroom'
  const child=children[view]
@@ -4527,7 +4677,6 @@ function change(next){
  inner=view!=='lower'&&view!=='upper'
  kidsShell.visible=!!child
  kidsCabinets.scale.y=child?1:118/ceil
- for(const {button} of labels)button.hidden=true
  suite.scale.y=bedroom?1:.64
  wardrobe.scale.y=bedroom?1:118/ceil
  applyFinish()
@@ -4535,13 +4684,21 @@ function change(next){
  const s=width/420
  levels.forEach(l=>{l.scale.set(s,1,s);l.position.set(281*(1-s),0,738*(1-s))})
  ceilings.forEach(m=>m.visible=inner&&!child)
- for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view)
- photo.hidden=true;$('#hint').hidden=false;ref.textContent=inner?'View photo':'View plan'
- $('#tools').style.display='grid'
- $('#dims').textContent=(width/100).toFixed(2)+' m apartment width · '+(upper?'2.47':'2.44')+' m ceiling'
- $('#hint').textContent=view==='upper'?'Select a room · Drag to orbit':inner?'Drag to look around · Scroll to zoom':'Drag to orbit · Pinch or scroll to zoom'
+ $('main').classList.toggle('interior',inner)
+ for(const b of document.querySelectorAll('[data-view]')){
+   const active=b.dataset.view===view
+   b.setAttribute('aria-pressed',b.closest('nav')?b.dataset.view===(upper?'upper':'lower'):active)
+   if(active){
+     $('#spec h2').textContent=b.textContent
+     if(inner&&!mobile())b.scrollIntoView({block:'nearest',inline:'center'})
+   }
+ }
+ showReference(false)
+ $('#dims').textContent='≈ '+(width/100).toFixed(2)+' m wide · '+(upper?'2.47':'2.44')+' m ceiling'
+ $('#hint span').textContent=inner?'Drag to look around · Scroll to zoom':'Drag to orbit · Scroll to zoom'
  controls?.dispose();canvas.style.touchAction="none"
  const {clientWidth:w,clientHeight:h}=canvas,aspect=w/h
+ lastWidth=w;lastHeight=h
  renderer.setSize(w,h,false)
  skyLight.intensity=inner?2.27:1.76
  daylight.visible=inner;daylight.intensity=view==="living"?29000:14500
@@ -4576,7 +4733,7 @@ function change(next){
    scene.background=new T.Color(0xe5eef1)
  }else{
    scene.background=null
-   const portrait=aspect<1.1,span=Math.max(portrait?1490:960,(portrait?850:1490)/aspect)*Math.max(.84,s)
+   const portrait=aspect<1.1,span=Math.max(portrait?1490:960,(portrait?870:1490)/aspect)*Math.max(.84,s)
    cam=new T.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,1,5500)
    const center=new T.Vector3(281,84,upper?738:738-55*s)
    cam.position.copy(center).add(portrait?new T.Vector3(435,2100,1040):new T.Vector3(1450,1950,550))
@@ -4592,27 +4749,42 @@ function zoom(factor){
  cam.updateProjectionMatrix();draw()
 }
 canvas.style.touchAction='none'
-canvas.onpointerdown=e=>{if(inner){drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}}
-canvas.onpointermove=e=>{
- if(!inner||!drag)return
- cam.rotation.y+=(e.clientX-drag[0])*.004
- cam.rotation.x=T.MathUtils.clamp(cam.rotation.x+(e.clientY-drag[1])*.004,-1.37,1.37)
- drag=[e.clientX,e.clientY];draw()
+canvas.onpointerdown=e=>{
+ if(!inner)return
+ pointers.set(e.pointerId,e)
+ canvas.setPointerCapture(e.pointerId)
 }
-canvas.onlostpointercapture=()=>drag=null
+canvas.onpointermove=e=>{
+ const prev=pointers.get(e.pointerId)
+ if(!prev)return
+ pointers.set(e.pointerId,e)
+ if(pointers.size===2){
+   const other=[...pointers.values()].find(p=>p!==e)
+   const distance=p=>Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY)
+   if(distance(prev)>0)zoom(distance(e)/distance(prev))
+ }else if(pointers.size===1){
+   cam.rotation.y+=(e.clientX-prev.clientX)*.004
+   cam.rotation.x=T.MathUtils.clamp(cam.rotation.x+(e.clientY-prev.clientY)*.004,-1.37,1.37)
+   draw()
+ }
+}
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
 canvas.addEventListener('wheel',e=>{if(inner){e.preventDefault();zoom(Math.exp(-e.deltaY*.001))}},{passive:false})
 $('#plus').onclick=()=>zoom(1.18);$('#minus').onclick=()=>zoom(1/1.18)
 $('#reset').onclick=()=>change(view)
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>change(b.dataset.view)
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{
+ if(dock.dataset.open==='rooms'&&b.closest('footer'))$('[aria-controls=rooms]').focus({preventScroll:true})
+ openPanel('')
+ if(document.body.classList.contains('expanded'))expandView(false)
+ change(b.dataset.view)
+}
 ref.onclick=()=>{
- photo.hidden=!photo.hidden
+ openPanel('')
+ const show=photo.hidden
  const file=children[view]?.file||({bedroom:'floor-2-parents.jpeg',living:'floor-1-window.jpeg',kitchen:'floor-1-kitchen.jpeg'})[view]||'apt.jpeg'
  photo.src='assets/images/'+file
- if(view==='upper')positionLabels()
  photo.alt=children[view]?children[view].label+' photograph':inner?'Original '+view+' photograph':'Original two-floor apartment plan'
- ref.textContent=photo.hidden?(inner?'View photo':'View plan'):'Back to 3D'
- $('#tools').style.display=photo.hidden?'grid':'none'
- $('#hint').hidden=!photo.hidden
+ showReference(show)
 }
 $('#furniture').onclick=e=>{
  const on=e.target.getAttribute('aria-pressed')==='false'
@@ -4623,6 +4795,24 @@ $('#scale').onclick=()=>{$('#width').value=width;$('#modal').showModal()}
 $('#cancel').onclick=()=>$('#modal').close()
 $('form').onsubmit=e=>{e.preventDefault();width=$('#width').valueAsNumber;$('#modal').close();change(view)}
 window.addEventListener('hashchange',()=>change(linkedView()))
-new ResizeObserver(()=>change(view)).observe($('main'))
+new ResizeObserver(()=>{
+ if(!mobile()){
+   if(dock.dataset.open)openPanel('')
+   if(document.body.classList.contains('expanded'))expandView(false)
+ }
+ if(lastWidth===canvas.clientWidth&&lastHeight===canvas.clientHeight)return
+ const referenceOpen=!photo.hidden
+ const rotation=cam.rotation.clone(),offset=cam.position.clone().sub(controls.target)
+ const magnification=inner?baseFov/cam.fov:cam.zoom
+ const sameOrientation=(lastWidth/lastHeight<1.1)===(canvas.clientWidth/canvas.clientHeight<1.1)
+ change(view)
+ if(inner)cam.rotation.copy(rotation)
+ else if(sameOrientation){
+   cam.position.copy(controls.target).add(offset)
+   controls.update()
+ }
+ zoom(magnification)
+ if(referenceOpen)showReference(true)
+}).observe($('main'))
 change(view)
 </script></body></html>
