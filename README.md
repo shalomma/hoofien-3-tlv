@@ -1,6 +1,8 @@
 # Hoofien 3 apartment study
 
-An interactive 3D study of a two-floor apartment with reference photographs and a floor plan. Dimensions are estimates.
+An interactive 3D study of a two-floor apartment with reference photographs and a floor plan. The model follows the resident’s walkthrough where it differs from the older reference photos. The floor plan sets the footprint. Dimensions, furniture placement and the exterior views are estimates.
+
+The resident’s recording is a local reference only. The viewer renders the scene without loading the video or any frames from it.
 
 Open `index.html` in a browser with WebGL support. The page bundles Three.js and requires no build step. The reference images are in `assets/images/`.
 

@@ -2,3 +2,6 @@
 .DS_Store
 ._*
 /dist/
+
+# Private reference footage
+/apt-video.mp4
