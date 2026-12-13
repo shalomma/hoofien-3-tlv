@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Hoofien 3 · Apartment study",
+  "short_name": "Hoofien 3",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#214e40",
+  "background_color": "#f6f6f2",
+  "icons": [
+    {"src": "./assets/brand/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "./assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
