@@ -49,6 +49,26 @@ main:not(.interior) canvas{filter:drop-shadow(0 13px 10px #4937261c)}
 #tools,#settings{display:flex;position:absolute;background:white;box-shadow:var(--shadow);border:1px solid var(--line);border-radius:15px;padding:4px}
 #tools{right:var(--edge);top:24px;flex-direction:column;z-index:1}
 #tools button{width:44px;padding:0;border:none}
+#modes{position:absolute;right:var(--edge);bottom:20px;display:flex;gap:6px}
+#modes button{box-shadow:var(--shadow);padding-inline:12px}
+.walking #walk svg:first-child,main:not(.walking) #walk svg:nth-child(2){display:none}
+#walk{background:var(--green);color:white;border-color:var(--green)}
+.walking #pan,.walking #spec,.walking #hint,:not(.walking)>#stick{display:none}
+#stick{position:absolute;left:var(--edge);bottom:20px;width:104px;height:104px;padding:0;border-radius:50%;background:#ffffffad;box-shadow:var(--shadow);touch-action:none;user-select:none;cursor:grab}
+#stick:active{cursor:grabbing}
+#stick svg{width:96px;height:96px;color:var(--green)}
+#thumb{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--green);box-shadow:0 2px 6px #0003;pointer-events:none}
+#guide{display:none}
+.walking #guide{display:block;position:absolute;left:var(--edge);top:24px;background:#fffffff2;padding:10px 14px;border-radius:12px;pointer-events:none;font-size:13px}
+#guide span{display:block;margin-top:3px}
+@media(max-width:740px),(pointer:coarse),(max-height:540px){
+ .walking #guide{top:9px;left:8px;padding:6px 9px;font-size:12px}
+ #guide b{display:none}
+ #guide span{margin:0}
+ #modes{right:12px;bottom:12px}
+ #stick{left:12px;bottom:12px}
+}
+#pan[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
 #tools svg{width:21px;height:21px}
 #settings{left:50%;transform:translateX(-50%);bottom:calc(100% + 20px);align-items:center}
 #settings label{display:flex;align-items:center;position:relative}
@@ -59,7 +79,7 @@ select{appearance:none;border:none;padding:0 33px 0 42px;font-weight:500}
 #furniture{border:0;gap:10px}
 #furniture:after{content:"";width:32px;height:19px;background:radial-gradient(circle at 10px,white 7px,transparent 8px),#939b97;border-radius:20px}
 #furniture[aria-pressed=true]:after{background:radial-gradient(circle at 22px,white 7px,transparent 8px),var(--green)}
-#hint{position:absolute;bottom:36px;left:var(--edge);display:flex;align-items:center;gap:7px;color:#57655e;font-size:13px;pointer-events:none}
+#hint{max-width:calc(50% - 215px);position:absolute;bottom:36px;left:var(--edge);display:flex;align-items:center;gap:7px;color:#57655e;font-size:13px;pointer-events:none}
 .interior #spec,.interior #hint{background:#fffffff2;border-radius:13px;padding:10px 16px}
 .interior #hint{bottom:26px}
 footer{display:flex;gap:14px;justify-content:safe center;overflow-x:auto;scroll-snap-type:x proximity;padding:18px var(--edge) max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -128,7 +148,8 @@ input{width:75px;cursor:text;font-size:16px}
  #spec{top:6px;left:8px}#spec h2{font-size:18px}
  #dims{display:block;max-width:112px;font-size:11px;text-wrap:balance}
  .interior #dims,.interior #scale{display:none}
- #tools{top:6px;right:8px}
+ #tools{top:6px;right:8px;flex-direction:row}
+ #modes{right:8px;bottom:8px}
  footer{padding:7px 10px;gap:9px}
  footer button{height:48px;min-width:110px;padding:6px;font-size:12px}
 }
@@ -180,7 +201,13 @@ input{width:75px;cursor:text;font-size:16px}
 <button id="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 <button id="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1 7"/></svg></button>
 </div>
-<div id="hint"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3"/></svg><span></span></div>
+<div id="guide"><b>Move with WASD or arrow keys</b><span>Drag to look around</span></div>
+<button id="stick" aria-label="Drag to move" title="Drag to move" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 96 96"><path d="m43 14 5-5 5 5M43 82l5 5 5-5M14 43l-5 5 5 5m68-10 5 5-5 5"/></svg><span id="thumb"></span></button>
+<div id="modes">
+<button id="pan" aria-pressed="false" title="Pan with one finger or left drag"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3"/></svg>Pan</button>
+<button id="walk"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m5 13 2-4 5-1 4 5h3m-7-5-2 7 5 3 1 4m-6-7-2 4-4 2"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg><span>Walk</span></button>
+</div>
+<div id="hint"><span></span></div>
 <img hidden id="photo" alt="">
 </main>
 <div id="dock">
@@ -4419,13 +4446,18 @@ for(const z of [449,566]){
  box(946,z-3,7,6,122,6,white)
 }
 // Bedroom door, full length mirror and wall switches.
+const bedroomDoor=group(suite)
+parent=bedroomDoor
 box(758,726,6,75,0,ceil,trim)
 box(763,728,2,71,.5,199,plaster)
+parent=suite
 for(const z of [724,799])box(764,z,3,4,0,205,chalk)
 box(764,724,3,79,201,5,chalk)
 box(764,727,2,73,206,ceil-206,chalk)
+parent=bedroomDoor
 box(765,739,6,3,96,3,chrome);box(770,739,2,12,96,2,ink)
 box(765,739,1,3,87,3,chrome)
+parent=suite
 box(765,697,1.5,22,36,151,ink)
 mirror(new T.PlaneGeometry(21,150),767,111.5,708,Math.PI/2)
 for(const y of [130,147])box(739,685,15,2,y,12,chalk,.7)
@@ -4509,12 +4541,16 @@ for(const [x,z,w] of [[594,119,85],[765,1348,91]]){
 }
 // Close the doorways for the room perspectives. The cutaway still shows the openings.
 box(594,128,244,347,ceil,3,chalk);box(765,1001,225,346,ceil,3,chalk)
+const hallCeiling=box(594,128,396,1219,ceil+1,3,chalk)
+const kidsDoors=group(kidsShell)
+parent=kidsDoors
 for(const [x,z,w] of [[647,475,74],[755,1062,74]]){
  const side=x===755
  box(x,z,side?9:w,side?w:9,0,ceil,plaster)
  box(x+1,z,side?9:w-2,side?w-1:8,0,198,chalk)
  box(x+(side?9:5),z+(side?8:-4),side?4:13,side?13:4,91,3,chrome)
 }
+parent=kidsShell
 function ac(x,z,angle){
  const p=parent;parent=group();parent.position.set(x-offset,0,z);parent.rotation.y=angle
  box(offset-39,-9,78,18,191,29,chalk,2)
@@ -4702,6 +4738,7 @@ let view=linkedView(),width=420,cam,controls,inner,upper,baseFov
 const photo=$('#photo'),ref=$('#reference')
 function draw(){
  if(!cam)return
+ if(walking)daylight.position.copy(cam.position)
  const dir=cam.position.clone().sub(controls.target).normalize()
  for(const {m,h,side} of walls){
   const near={left:dir.x<-.08,right:dir.x>.08,front:dir.z>.08,back:dir.z<-.08,inside:false}[side]
@@ -4715,6 +4752,7 @@ function draw(){
 const dock=$('#dock'),expand=$('#expand')
 const mobile=()=>$('#actions').clientHeight>0
 function openPanel(id){
+ if(id)stopMoving()
  dock.dataset.open=id
  for(const button of dock.querySelectorAll('[aria-controls]')){
    button.setAttribute('aria-expanded',button.getAttribute('aria-controls')===id)
@@ -4745,32 +4783,134 @@ document.addEventListener('keydown',e=>{
    openPanel('')
  }else if(document.body.classList.contains('expanded'))expandView(false)
  else if(!photo.hidden)ref.click()
+ else if(walking)walkButton.click()
 })
 const pointers=new Map()
 let lastWidth,lastHeight
 function showReference(show){
+ if(show)stopMoving()
  photo.hidden=!show
- for(const id of ['tools','spec','hint','settings'])$('#'+id).hidden=show
+ for(const id of ['tools','spec','hint','settings','modes','guide','stick'])$('#'+id).hidden=show
  $('[aria-controls=settings]').hidden=show
  expand.hidden=show
- $('#reference span').textContent=show?'Back to 3D':inner?'View photo':'View plan'
+ $('#reference span').textContent=show?'Back to 3D':inner&&!walking?'View photo':'View plan'
 }
-function change(next){
+// Floor-local x, z and yaw. Each shortcut starts in open space at eye level.
+const walkStarts={
+ lower:[212,1150,0],upper:[192,1088,0],
+ living:[230,706,0],kitchen:[208,845,Math.PI+.35],
+ bedroom:[365,745,-.2],room1:[307,1112,Math.PI+.36],room2:[180,392,-.25]
+}
+const walkButton=$('#walk'),stick=$('#stick'),thumb=$('#thumb')
+let walking=false,stickId=null,frame=0,lastStep=0
+const held=new Set(),axis=new T.Vector2()
+walkButton.onclick=()=>{
+ walking=!walking
+ change(view)
+}
+function stopMoving(){
+ held.clear()
+ stickId=null
+ axis.set(0,0)
+ thumb.style.transform=''
+ cancelAnimationFrame(frame)
+ frame=0
+}
+function startMoving(){
+ if(frame)return
+ lastStep=performance.now()
+ frame=requestAnimationFrame(step)
+}
+function step(now){
+ frame=0
+ const pressed=(a,b)=>Number(held.has(a)||held.has(b))
+ const x=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')
+ const z=axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp')
+ if(!x&&!z)return
+ // Use yaw alone so looking up or down never changes walking height.
+ const distance=115*Math.min(.08,Math.max(0,now-lastStep)/1000)/Math.max(1,Math.hypot(x,z))
+ lastStep=now
+ const sin=Math.sin(cam.rotation.y),cos=Math.cos(cam.rotation.y)
+ cam.position.x+=(x*cos+z*sin)*distance
+ cam.position.z+=(z*cos-x*sin)*distance
+ draw()
+ frame=requestAnimationFrame(step)
+}
+document.addEventListener('keydown',e=>{
+ if(!walking||!photo.hidden||dock.dataset.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,textarea'))return
+ if(!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return
+ e.preventDefault()
+ held.add(e.code)
+ startMoving()
+})
+document.addEventListener('keyup',e=>{
+ if(held.delete(e.code)&&held.size)startMoving()
+})
+window.addEventListener('blur',stopMoving)
+document.addEventListener('visibilitychange',stopMoving)
+function steer(e){
+ if(e.pointerId!==stickId)return
+ const r=stick.getBoundingClientRect()
+ axis.set(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)
+ if(axis.length()<5)axis.set(0,0)
+ axis.divideScalar(Math.max(30,axis.length()))
+ thumb.style.transform='translate('+axis.x*30+'px,'+axis.y*30+'px)'
+ startMoving()
+}
+stick.onpointerdown=e=>{
+ if(stickId!==null||e.button!==0)return
+ stickId=e.pointerId
+ stick.setPointerCapture(stickId)
+ steer(e)
+}
+stick.onpointermove=steer
+stick.onlostpointercapture=e=>{
+ if(e.pointerId!==stickId)return
+ stickId=null
+ axis.set(0,0)
+ thumb.style.transform=''
+ if(held.size)startMoving()
+}
+
+const panButton=$('#pan'),roomOrigin=new T.Vector3()
+let panning=false
+function setPan(active){
+ panning=active
+ panButton.setAttribute('aria-pressed',active)
+ if(!inner){
+   controls.mouseButtons.LEFT=active?T.MOUSE.PAN:T.MOUSE.ROTATE
+   controls.touches.ONE=active?T.TOUCH.PAN:T.TOUCH.ROTATE
+ }
+ if(walking){
+   canvas.setAttribute('aria-label','Walk through the apartment. Drag to look around. Move with the joystick, WASD or arrow keys.')
+   return
+ }
+ const action=inner?'look around':'orbit'
+ $('#hint span').textContent=active?'Drag to pan · Turn off Pan to '+action:'Drag to '+action+' · Right-drag to pan · Scroll to zoom'
+ canvas.setAttribute('aria-label','3D apartment. Drag to '+(active?'pan':action)+'. Use two fingers to pan and pinch to zoom.')
+}
+panButton.onclick=()=>setPan(!panning)
+function change(next,keepPan=false){
+ stopMoving()
  pointers.clear()
  view=next
  const bedroom=view==='bedroom'
  const child=children[view]
  upper=view==='upper'||bedroom||!!child
- inner=view!=='lower'&&view!=='upper'
- kidsShell.visible=!!child
- kidsCabinets.scale.y=child?1:118/ceil
- suite.scale.y=bedroom?1:.64
- wardrobe.scale.y=bedroom?1:118/ceil
+ inner=walking||view!=='lower'&&view!=='upper'
+ $('main').classList.toggle('walking',walking)
+ $('#walk span').textContent=walking?'Explore':'Walk'
+ bedroomDoor.visible=kidsDoors.visible=!walking
+ hallCeiling.visible=walking
+ kidsShell.visible=walking||!!child
+ kidsCabinets.scale.y=walking||child?1:118/ceil
+ suite.scale.y=walking||bedroom?1:.64
+ wardrobe.scale.y=walking||bedroom?1:118/ceil
  applyFinish()
  levels[0].visible=!upper;levels[1].visible=upper
  const s=width/420
  levels.forEach(l=>{l.scale.set(s,1,s);l.position.set(281*(1-s),0,738*(1-s))})
- ceilings.forEach(m=>m.visible=inner&&!child)
+ ceilings.forEach(m=>m.visible=walking||inner&&!child)
  $('main').classList.toggle('interior',inner)
  for(const b of document.querySelectorAll('[data-view]')){
    const active=b.dataset.view===view
@@ -4782,14 +4922,23 @@ function change(next){
  }
  showReference(false)
  $('#dims').textContent='≈ '+(width/100).toFixed(2)+' m wide · '+(upper?'2.47':'2.44')+' m ceiling'
- $('#hint span').textContent=inner?'Drag to look around · Scroll to zoom':'Drag to orbit · Scroll to zoom'
  controls?.dispose();canvas.style.touchAction="none"
  const {clientWidth:w,clientHeight:h}=canvas,aspect=w/h
  lastWidth=w;lastHeight=h
  renderer.setSize(w,h,false)
  skyLight.intensity=inner?2.27:1.76
  daylight.visible=inner;daylight.intensity=view==="living"?29000:14500
- if(child){
+ if(walking){
+   const [x,z,yaw]=walkStarts[view]
+   baseFov=aspect<1?84:70
+   cam=new T.PerspectiveCamera(baseFov,aspect,1,3500)
+   cam.position.set(281+(x-281)*s,150,738+(z-738)*s)
+   cam.rotation.set(-.12,yaw,0,'YXZ')
+   controls={target:new T.Vector3(),dispose(){}}
+   scene.background=new T.Color(0xe5eef1)
+   skyLight.intensity=2.7
+   daylight.intensity=3400
+ }else if(child){
    const [x,y,z]=child.camera,[lx,ly,lz]=child.light
    daylight.position.set(281+(lx-792)*s,ly,738+(lz-738)*s)
    daylight.intensity=3400
@@ -4825,10 +4974,19 @@ function change(next){
    const center=new T.Vector3(281,84,upper?738:738-55*s)
    cam.position.copy(center).add(portrait?new T.Vector3(435,2100,1040):new T.Vector3(1450,1950,550))
    controls=new T.OrbitControls(cam,canvas);controls.target.copy(center)
-   controls.maxPolarAngle=1.43;controls.enablePan=false;controls.minZoom=.5;controls.maxZoom=6
+   controls.maxPolarAngle=1.43;controls.minZoom=.5;controls.maxZoom=6
    controls.addEventListener('change',draw);controls.update()
  }
+ if(inner)roomOrigin.copy(cam.position)
+ setPan(keepPan&&panning)
  draw()
+}
+function panRoom(dx,dy){
+ // Translate along the camera's screen axes, staying near the room viewpoint.
+ const scale=2*140*Math.tan(cam.fov*Math.PI/360)/canvas.clientHeight
+ cam.translateX(-dx*scale)
+ cam.translateY(dy*scale)
+ cam.position.sub(roomOrigin).clampLength(0,55*Math.min(1,width/420)).add(roomOrigin)
 }
 function zoom(factor){
  if(inner)cam.fov=T.MathUtils.clamp(cam.fov/factor,25,Math.max(baseFov,95))
@@ -4836,6 +4994,7 @@ function zoom(factor){
  cam.updateProjectionMatrix();draw()
 }
 canvas.style.touchAction='none'
+canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  if(!inner)return
  pointers.set(e.pointerId,e)
@@ -4845,13 +5004,20 @@ canvas.onpointermove=e=>{
  const prev=pointers.get(e.pointerId)
  if(!prev)return
  pointers.set(e.pointerId,e)
+ const dx=e.clientX-prev.clientX,dy=e.clientY-prev.clientY
  if(pointers.size===2){
+   // The midpoint moves by half of each finger’s displacement.
+   if(!walking)panRoom(dx/2,dy/2)
    const other=[...pointers.values()].find(p=>p!==e)
    const distance=p=>Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY)
-   if(distance(prev)>0)zoom(distance(e)/distance(prev))
+   const before=distance(prev),after=distance(e)
+   zoom(before&&after?after/before:1)
  }else if(pointers.size===1){
-   cam.rotation.y+=(e.clientX-prev.clientX)*.004
-   cam.rotation.x=T.MathUtils.clamp(cam.rotation.x+(e.clientY-prev.clientY)*.004,-1.37,1.37)
+   if(!walking&&(panning||e.buttons===2||e.shiftKey||e.ctrlKey||e.metaKey))panRoom(dx,dy)
+   else{
+     cam.rotation.y+=dx*.004
+     cam.rotation.x=T.MathUtils.clamp(cam.rotation.x+dy*.004,-1.37,1.37)
+   }
    draw()
  }
 }
@@ -4862,15 +5028,15 @@ $('#reset').onclick=()=>change(view)
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{
  if(dock.dataset.open==='rooms'&&b.closest('footer'))$('[aria-controls=rooms]').focus({preventScroll:true})
  openPanel('')
- if(document.body.classList.contains('expanded'))expandView(false)
+ if(!walking&&document.body.classList.contains('expanded'))expandView(false)
  change(b.dataset.view)
 }
 ref.onclick=()=>{
  openPanel('')
  const show=photo.hidden
- const file=children[view]?.file||({bedroom:'floor-2-parents.jpeg',living:'floor-1-window.jpeg',kitchen:'floor-1-kitchen.jpeg'})[view]||'apt.jpeg'
+ const file=walking?'apt.jpeg':children[view]?.file||({bedroom:'floor-2-parents.jpeg',living:'floor-1-window.jpeg',kitchen:'floor-1-kitchen.jpeg'})[view]||'apt.jpeg'
  photo.src='assets/images/'+file
- photo.alt=children[view]?children[view].label+' photograph':inner?'Original '+view+' photograph':'Original two-floor apartment plan'
+ photo.alt=walking?'Original two-floor apartment plan':children[view]?children[view].label+' photograph':inner?'Original '+view+' photograph':'Original two-floor apartment plan'
  showReference(show)
 }
 $('#furniture').onclick=e=>{
@@ -4889,13 +5055,17 @@ new ResizeObserver(()=>{
  }
  if(lastWidth===canvas.clientWidth&&lastHeight===canvas.clientHeight)return
  const referenceOpen=!photo.hidden
- const rotation=cam.rotation.clone(),offset=cam.position.clone().sub(controls.target)
+ const rotation=cam.rotation.clone(),position=cam.position.clone(),target=controls.target.clone()
  const magnification=inner?baseFov/cam.fov:cam.zoom
  const sameOrientation=(lastWidth/lastHeight<1.1)===(canvas.clientWidth/canvas.clientHeight<1.1)
- change(view)
- if(inner)cam.rotation.copy(rotation)
- else if(sameOrientation){
-   cam.position.copy(controls.target).add(offset)
+ change(view,true)
+ if(inner){
+   cam.rotation.copy(rotation)
+   cam.position.copy(position)
+ }else{
+   if(sameOrientation)cam.position.copy(position)
+   else cam.position.sub(controls.target).add(target)
+   controls.target.copy(target)
    controls.update()
  }
  zoom(magnification)
