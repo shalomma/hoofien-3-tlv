@@ -11,3 +11,6 @@
 /playwright-report/
 /apt-video-frames/
 /frames/
+
+# Local Netlify folder
+.netlify
