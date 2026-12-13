@@ -4105,10 +4105,71 @@ three/build/three.module.js:
 </script>
 <script>// Plan coordinates in apt.jpeg. Translate the upper floor 511 px left to align stairs.
 const T=THREE,$=s=>document.querySelector(s),canvas=$('canvas'),scene=new T.Scene()
-const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+const renderer=new T.WebGLRenderer({canvas,alpha:true})
 renderer.setPixelRatio(Math.min(2,devicePixelRatio))
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
+// Screen-space contact shading. Opposite depth slopes cancel on a flat
+// surface and add at an inside corner, even when both walls face away from the sun.
+const modelTarget=new T.WebGLRenderTarget(1,1,{
+ samples:4,colorSpace:T.SRGBColorSpace,
+ depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
+})
+modelTarget.depthTexture.minFilter=modelTarget.depthTexture.magFilter=T.NearestFilter
+const contactScene=new T.Scene(),contactCamera=new T.OrthographicCamera(-1,1,1,-1,0,1)
+const contact=new T.ShaderMaterial({
+ uniforms:{
+  image:{value:modelTarget.texture},depthMap:{value:modelTarget.depthTexture},
+  projection:{value:new T.Matrix4()},perspective:{value:false}
+ },
+ depthTest:false,depthWrite:false,
+ vertexShader:`
+  varying vec2 coord;
+  void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}
+ `,
+ fragmentShader:`
+  varying vec2 coord;
+  uniform sampler2D image;
+  uniform highp sampler2D depthMap;
+  uniform mat4 projection;
+  uniform bool perspective;
+  float distanceAt(vec2 p){
+   float z=texture2D(depthMap,p).r*2.-1.;
+   return (projection[3][2]-z*projection[3][3])/(projection[2][2]-z*projection[2][3]);
+  }
+  void main(){
+   vec4 color=texture2D(image,coord);
+   float depth=distanceAt(coord);
+   vec2 scale=vec2(projection[0][0],projection[1][1])*.5/(perspective?depth:1.);
+   // Rotate the sampling pattern per pixel to avoid bands around silhouettes.
+   float rotation=3.14159*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+   float shade=0.;
+   for(int i=0;i<12;i++){
+    float angle=rotation+float(i)*2.4;
+    float radius=1.5+(perspective?15.:21.)*pow((float(i)+1.)/12.,2.);
+    vec2 stepUV=vec2(cos(angle),sin(angle))*scale*radius;
+    vec2 delta=depth-vec2(distanceAt(coord+stepUV),distanceAt(coord-stepUV));
+    vec2 slope=delta/sqrt(delta*delta+radius*radius);
+    float fade=1.-smoothstep(12.,36.,max(abs(delta.x),abs(delta.y)));
+    shade+=max(0.,slope.x+slope.y-.025)*fade;
+   }
+   // Resolve antialiased silhouettes in the canvas's premultiplied color space.
+   gl_FragColor=vec4(color.rgb/max(color.a,.001)*exp(-shade*.088),color.a);
+   #include <colorspace_fragment>
+   gl_FragColor.rgb*=color.a;
+  }
+ `
+})
+contactScene.add(new T.Mesh(new T.PlaneGeometry(2,2),contact))
+function renderModel(camera){
+ modelTarget.setSize(canvas.width,canvas.height)
+ renderer.setRenderTarget(modelTarget)
+ renderer.render(scene,camera)
+ renderer.setRenderTarget(null)
+ contact.uniforms.projection.value.copy(camera.projectionMatrix)
+ contact.uniforms.perspective.value=!!camera.isPerspectiveCamera
+ renderer.render(contactScene,contactCamera)
+}
 const skyLight=new T.HemisphereLight(0xf5f8ff,0xf1eae4,1.76)
 scene.add(skyLight)
 const daylight=new T.PointLight(0xf6faff,29000,750)
@@ -4132,6 +4193,16 @@ function box(x,z,w,d,y,h,c,r=0){
   return mesh(cube,c,x+w/2,y+h/2,z+d/2,w,h,d)
 }
 function disk(x,z,r,y,h,c){return mesh(cylinder,c,x,y+h/2,z,r,h,r)}
+// Keep the cut edge legible against the page and vary perpendicular faces
+// slightly so corners still read in the shade. Share one box across both floors.
+const wallGeometry=cube.clone(),wallColors=[]
+const wallMaterial=new T.MeshStandardMaterial({color:white,roughness:.83,vertexColors:true})
+const normals=wallGeometry.attributes.normal
+for(let i=0;i<normals.count;i++){
+  const tone=normals.getY(i)>0 ? .38 : normals.getX(i) ? 1 : .79
+  wallColors.push(tone,tone,tone)
+}
+wallGeometry.setAttribute('color',new T.Float32BufferAttribute(wallColors,3))
 const levels=[],walls=[],floors=[],ceilings=[],furnishings=[]
 function start(i,end){
   parent=group(scene);levels.push(parent);offset=i*511;ceil=(i?247:244)*396/420
@@ -4156,7 +4227,9 @@ function start(i,end){
   wall(x-20,109,20,end-89,'left');wall(x+396,109,20,end-89,'right')
 }
 function wall(x,z,w,d,side='inside',c=white){
-  const m=box(x,z,w,d,0,ceil,c);walls.push({m,side,h:ceil})
+  const m=box(x,z,w,d,0,ceil,c)
+  if(c===white){m.geometry=wallGeometry;m.material=wallMaterial}
+  walls.push({m,side,h:ceil})
 }
 function windowFrame(x,z,w,n,sill,top,side){
   const g=group(),prev=parent;parent=g
@@ -4622,7 +4695,7 @@ function draw(){
   m.scale.y=inner?h:near?12:side==='inside'?132:h
   m.position.y=m.scale.y/2
  }
- renderer.render(scene,cam)
+ renderModel(cam)
 
 }
 const dock=$('#dock'),expand=$('#expand')
