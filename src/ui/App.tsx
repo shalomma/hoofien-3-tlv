@@ -1,7 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
 import { createViewerScene, type ViewerScene } from '../scene/viewer'
 import { routes, routeFromHash, type Route } from '../scene/routes'
+import { activeDesign } from '../model/commands'
+import { ORIGINAL_ID } from '../model/types'
+import { libraryStore, useLibrary } from '../store/library'
+import { STORAGE_KEY } from '../storage/local'
+import { DesignsDialog, SaveNotice, type DesignRequest } from './Designs'
 import './viewer.css'
+import './designs.css'
 
 const compact = '(max-width:740px), (max-height:540px) and (orientation:landscape)'
 const finishColors = ['#bdb8b1', '#dbba90', '#79543c']
@@ -9,7 +15,11 @@ type Panel = '' | 'rooms' | 'settings'
 
 export function App() {
   const [view, setView] = useState(routeFromHash)
-  const [width, setWidth] = useState(420)
+  const width = useLibrary(state => state.library.widthCm)
+  const design = useLibrary(state => activeDesign(state.library))
+  const dirty = useLibrary(state => state.dirty)
+  const [designRequest, setDesignRequest] = useState<DesignRequest | null>(null)
+  const seenDesign = useRef(design.id)
   const [expanded, setExpanded] = useState(false)
   const [walking, setWalking] = useState(false)
   const [panning, setPanning] = useState(false)
@@ -60,12 +70,41 @@ export function App() {
     scene.current?.change(view, walking, width, latestFinish.current)
     setPanning(false)
   }, [view, walking, width])
+  useLayoutEffect(() => {
+    scene.current?.setDesign(design)
+    if (seenDesign.current !== design.id) {
+      setReference(null)
+      seenDesign.current = design.id
+    }
+  }, [design])
+  useEffect(() => {
+    const storage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return
+      try {
+        if (event.storageArea !== window.localStorage) return
+      } catch {
+        return
+      }
+      libraryStore.getState().externalChange(event.newValue)
+    }
+    addEventListener('storage', storage)
+    return () => removeEventListener('storage', storage)
+  }, [])
+  useEffect(() => {
+    if (!dirty) return
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    addEventListener('beforeunload', beforeUnload)
+    return () => removeEventListener('beforeunload', beforeUnload)
+  }, [dirty])
   useLayoutEffect(() => { scene.current?.setFinish(finish) }, [finish])
   useLayoutEffect(() => { scene.current?.setFurniture(furniture) }, [furniture])
   useLayoutEffect(() => {
-    scene.current?.setBlocked(!!reference || !!panel)
+    scene.current?.setBlocked(!!reference || !!panel || !!designRequest)
     if (panel === 'rooms') dockRef.current?.querySelector('footer [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [reference, panel])
+  }, [reference, panel, designRequest])
 
   useEffect(() => {
     const media = matchMedia(compact)
@@ -95,7 +134,7 @@ export function App() {
       if (panel && !dockRef.current?.contains(event.target as Node)) setPanel('')
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || scaleRef.current?.open) return
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return
       if (panel) {
         dockRef.current?.querySelector<HTMLButtonElement>('[aria-controls="' + panel + '"]')?.focus()
         setPanel('')
@@ -166,8 +205,13 @@ export function App() {
 
   function applyScale(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setWidth(widthRef.current!.valueAsNumber)
+    libraryStore.getState().setWidth(widthRef.current!.valueAsNumber)
     scaleRef.current?.close()
+  }
+
+  function openDesigns() {
+    setPanel('')
+    setDesignRequest({ kind: 'manager' })
   }
 
   return <>
@@ -196,6 +240,16 @@ export function App() {
 </div>
 <div id="hint" hidden={!!reference}><span>{hint}</span></div>
 <img hidden={!reference} id="photo" src={reference ? '/assets/images/' + reference.file : undefined} alt={reference?.alt ?? ''} />
+<div id="design-actions">
+  <button type="button" onClick={openDesigns} aria-label={'Designs. Active design ' + design.name} title="Designs">
+    <span className="design-action-label">Designs</span><strong>{design.name}</strong>
+  </button>
+  <button type="button" aria-label="Edit furniture" title="Edit furniture" onClick={() => {
+    if (design.id === ORIGINAL_ID) setDesignRequest({ kind: 'copy', edit: true })
+    else openDesigns()
+  }}><span>Edit<span className="design-action-label"> furniture</span></span></button>
+</div>
+<SaveNotice open={openDesigns} />
 </main>
 <div id="dock" ref={dockRef} data-open={panel}>
 <div id="actions">
@@ -220,7 +274,8 @@ export function App() {
 <p>The drawing marks 2.44 m and 2.47 m ceilings and a 2.70 m floor rise. The JPEG has no reliable print size. Horizontal dimensions are estimates.</p>
 <form onSubmit={applyScale}><label htmlFor="width">Living room width in centimetres</label>
 <div className="row"><input type="number" name="width" id="width" ref={widthRef} defaultValue={420} min="250" max="700" required aria-describedby="note" /><button type="submit">Apply</button><button type="button" id="cancel" onClick={() => scaleRef.current?.close()}>Cancel</button></div>
-<p id="note">Measure between the finished side walls. This scales both plans and their contents together. Heights stay fixed. Settings reset on reload.</p></form></dialog>
+<p id="note">Measure between the finished side walls. This changes the estimated widths, depths and distances in every design. Furniture keeps its place on the plan and heights stay fixed.</p></form></dialog>
+  {designRequest && <DesignsDialog initial={designRequest} close={() => setDesignRequest(null)} enterEditor={() => {}} />}
   {graphicsError && <p className="graphics-error" role="alert">{graphicsError}</p>}
   </>
 }

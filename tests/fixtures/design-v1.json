@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "apartment": "hoofien-3-tlv",
+  "widthCm": 440,
+  "design": {
+    "id": "v1-fixture",
+    "name": "Fixture layout",
+    "updatedAt": "2026-01-01T00:00:00.000Z",
+    "items": [
+      { "id": "fixture-sofa", "catalogId": "linen-sofa", "floor": "lower", "x": 420, "z": 490, "yawDeg": 270, "width": 220, "depth": 85, "height": 81, "color": "#66706d" },
+      { "id": "fixture-bench", "catalogId": "pink-foot-bench", "floor": "upper", "x": 430, "z": 1120, "yawDeg": 15, "width": 61, "depth": 39, "height": 47, "color": "#d5c3b9" }
+    ]
+  }
+}

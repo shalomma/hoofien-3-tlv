@@ -1,6 +1,6 @@
 # Furniture ownership
 
-Original uses 45 independent instances from 40 catalog variants. Each row below describes ownership on the authored floor. Every variant can be placed on either floor. Width, depth and the floor footprint describe the primary body. Table and cabinet dimensions exclude objects on top. Floor plants use the pot footprint, and the lamp uses its base. Upholstery, finish and frame options tint the designated surfaces while keeping accent materials.
+Original uses 46 independent instances from 40 catalog variants. Each row below describes ownership on the authored floor. Every variant can be placed on either floor. Width, depth and the floor footprint describe the primary body. Table and cabinet dimensions exclude objects on top. Floor plants use the pot footprint, and the lamp uses its base. Upholstery, finish and frame options tint the designated surfaces while keeping accent materials.
 
 | Area | Movable roots and attached parts | Fixed parts |
 | --- | --- | --- |
