@@ -4615,7 +4615,6 @@ for(const y of [1,81]){
  box(891,219,19,1,y+66,8,ink)
 }
 parent=levels[1]
-toilet(630,1185,Math.PI/2)
 // Primary suite. From the service balcony the headboard is on the left,
 // with a clear view through the glass to the bathroom on the far wall.
 const suite=group(), overhead=group(), mirrors=group()
@@ -4779,24 +4778,26 @@ box(597,1273,158,71,1,8,white)
 for(const x of [597,749])box(x,1273,6,71,8,42,white,1)
 for(const z of [1273,1338])box(603,z,146,6,8,42,white,1)
 flutedTile(755,1273,158,47,Math.PI)
-glass(695,1272,59,1,197)
+glass(598,1272,59,1,197)
 parent=bathWalls
-box(714,1305,42,3,188,3,chrome);disk(715,1306,9,185,3,chrome)
+box(596,1305,42,3,188,3,chrome);disk(637,1306,9,185,3,chrome)
 parent=sharedBath
-box(714,1153,42,76,24,55,white,1)
-box(713,1152,43,78,79,4,white,1)
-box(720,1161,28,58,83,1,trim,1)
-box(713,1154,1,74,54,1,trim)
-disk(751,1191,1.5,83,14,chrome);box(741,1190,11,2,96,2,chrome)
+// The walkthrough shows the toilet and vanity on the right as you enter.
+toilet(722,1173,-Math.PI/2)
+box(596,1195,42,76,24,55,white,1)
+box(596,1194,43,78,79,4,white,1)
+box(604,1203,28,58,83,1,trim,1)
+box(638,1196,1,74,54,1,trim)
+disk(601,1233,1.5,83,14,chrome);box(600,1232,11,2,96,2,chrome)
 parent=bathWalls
-box(743,1153,13,76,106,78,oak)
-box(742,1154,1,74,121,62,0xb3c4c4)
-box(739,1153,17,76,184,2,white).material=glow
+box(596,1195,13,76,106,78,oak)
+box(609,1196,1,74,121,62,0xb3c4c4)
+box(596,1195,17,76,184,2,white).material=glow
 parent=objects
 box(633,1186,55,79,1.3,.7,0x71979a)
 const bathBottles=group()
 parent=bathBottles
-for(let i=0;i<6;i++)disk(746,1163+i*10,3,106,6+i%3*3,[0xc4a46e,linen,0x689790][i%3])
+for(let i=0;i<6;i++)disk(606,1205+i*10,3,106,6+i%3*3,[0xc4a46e,linen,0x689790][i%3])
 parent=objects
 plant(612,1113,0,13)
 const hallStorage=group()
