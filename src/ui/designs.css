@@ -1,4 +1,6 @@
 #dock{z-index:2}
+.save-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
 #design-actions{
  position:absolute;left:var(--edge);bottom:var(--controls-bottom);display:flex;gap:6px;z-index:1;
 }

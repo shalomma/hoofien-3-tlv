@@ -1,17 +1,45 @@
 # Hoofien 3 apartment study
 
-An interactive 3D study of a two-floor apartment with reference photographs and a floor plan. The model follows the resident’s walkthrough where it differs from the older reference photos. The floor plan sets the footprint. Dimensions, furniture placement and the exterior views are estimates.
+Explore both floors of the apartment in 3D, open the reference plan and room photos, and try furniture layouts. Every design covers both floors. The model follows the resident’s walkthrough where it differs from older reference photos. Measurements, furniture placement and exterior views are estimates.
 
-The resident’s recording is a local reference only. The viewer renders the scene without loading the video or any frames from it.
+## Run locally
 
-Open `index.html` in a browser with WebGL support. The page bundles Three.js and requires no build step. The reference images are in `assets/images/`.
-
-## Deploy on Netlify
-
-For a Git-connected site, Netlify reads `netlify.toml` and publishes `dist/`. Production uses the `SITE_URL` configured there. Update it and redeploy if the public address changes. Deploy previews use their own URL when available. The build puts the absolute URLs for the WhatsApp share card in the delivered HTML.
-
-For a manual upload, use Node.js 22 or later. Replace the example URL below with the public address you share, run the command, and upload the generated `dist/` folder to your existing Netlify site.
+Use Node.js 22 and npm. The app runs over HTTP(S) with WebGL 2.
 
 ```sh
-SITE_URL=https://your-site.netlify.app node scripts/build.mjs
+npm ci
+npm run dev
 ```
+
+Open the local URL printed by Vite. Add `#lower`, `#upper`, `#living`, `#kitchen`, `#bedroom`, `#room1` or `#room2` to open a specific view. Room 1 is pink and Room 2 is green.
+
+## Edit and back up designs
+
+1. Open **Edit furniture** and create an editable copy of Original. The editor opens on the current floor. Drag pieces in the plan or use **Items** to select covered pieces. **Done** returns to the viewer.
+2. Open **Designs** to compare layouts from the same camera view, rename designs or create another copy. The lock marks Original.
+3. Use **Export JSON** to keep a backup of each design. Pick a backup with **Import JSON**, then confirm its name. The imported copy keeps its layout at the current apartment calibration.
+
+Designs and the living room calibration are saved in local storage for the current browser and address. Preview URLs, other browsers and other devices each have their own library. Export backups before clearing site data. Saving sends no design data over the network. Reference photos always show the original reference material.
+
+If the browser blocks saving or runs out of space, edits stay in the tab. Open **Designs** to retry or export. If another tab changed the library, export work you want to keep before reloading from storage or confirming an overwrite. If stored data cannot be read, download the raw backup when available before confirming a reset.
+
+Only the furniture footprint and floor bounds are checked. Inspect walls, furniture overlap, door swings and walking space yourself. Changing scale updates estimated widths, depths and distances across every design. Positions relative to the plan and heights stay fixed.
+
+## Build and verify
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npx playwright install chromium
+SITE_URL=https://hoofien-3.netlify.app/ npm run build
+npm run test:e2e
+env -u SITE_URL CONTEXT=deploy-preview DEPLOY_PRIME_URL=https://preview.example.org npm run build
+EXPECTED_ORIGIN=https://preview.example.org npm run test:e2e -- build.spec.ts
+```
+
+Playwright starts a local preview of `dist/` and needs Chromium with WebGL. To inspect the same output yourself, run `npm run preview`. Browser test screenshots, traces and private visual verification captures are ignored by Git.
+
+Netlify builds with Node 22, runs `npm run build` and publishes `dist/`. Set `SITE_URL` to the public HTTPS origin for a manual build or to override the deploy metadata. Otherwise, builds outside production use `DEPLOY_PRIME_URL` when present, then fall back to `URL`. Production uses the `SITE_URL` in `netlify.toml`. The build adds canonical and social card URLs to Vite’s generated HTML.
+
+The six public reference images and brand files live under `public/` with their existing URLs. Keep the resident’s recording and extracted frames outside `public/`. The published build uses procedural geometry and includes only the intended public assets.

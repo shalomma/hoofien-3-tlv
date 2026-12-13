@@ -26,15 +26,16 @@ export function download(data: string, name: string) {
 
 export function SaveNotice({ open }: { open: () => void }) {
   const status = useLibrary((state) => state.status)
-  if (status.kind === 'ready' || status.kind === 'saved') return null
+  const message = status.kind === 'failed'
+    ? 'Unsaved changes'
+    : status.kind === 'stale'
+      ? 'Storage changed in another tab'
+      : status.kind === 'recovery' ? 'Saved data needs attention' : ''
   return (
-    <button className="save-warning" type="button" onClick={open} aria-live="polite">
-      {status.kind === 'failed'
-        ? 'Unsaved changes'
-        : status.kind === 'stale'
-          ? 'Storage changed in another tab'
-          : 'Saved data needs attention'}
-    </button>
+    <>
+      <span className="save-announcement" role="status">{message}</span>
+      {message && <button className="save-warning" type="button" onClick={open}>{message}</button>}
+    </>
   )
 }
 
