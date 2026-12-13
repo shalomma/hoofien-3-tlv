@@ -1,5 +1,9 @@
 # Hoofien 3 apartment study
 
+<p align="center">
+  <img src="docs/lower-floor.jpg" alt="Furnished 3D model of the apartment's lower floor" width="800">
+</p>
+
 Explore both floors of the apartment in 3D, open the reference plan and room photos, and try furniture layouts. Every design covers both floors. The model follows the resident’s walkthrough where it differs from older reference photos. Measurements, furniture placement and exterior views are estimates.
 
 ## Run locally
