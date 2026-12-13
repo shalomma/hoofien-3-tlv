@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createShell } from './shell.js'
+import { createFurniture } from './furniture'
+import { ORIGINAL } from '../model/original'
+import type { Design } from '../model/types'
 import { routes, type Route } from './routes'
 
 export type ViewerScene = ReturnType<typeof createViewerScene>
@@ -24,6 +27,8 @@ const children = {
 export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonElement, thumb: HTMLElement) {
   const shell = createShell(canvas)
   const { scene, renderer, levels, walls, ceilings, exteriors, skyLight, daylight, sun } = shell
+  const furniture = createFurniture(levels, shell.template)
+  furniture.sync(ORIGINAL.id, ORIGINAL.items)
   const events = new AbortController()
   const { signal } = events
   const target = new T.Vector3()
@@ -106,7 +111,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
     shell.landing.visible = shell.bathBottles.visible = shell.bathWalls.visible = inner
     shell.hallStorage.scale.y = inner ? 1 : .62
     shell.laundry.scale.y = inner ? 1 : .74
-    shell.hutch.scale.y = inner ? 1 : .65
+    furniture.setCutaway(!inner)
     shell.kidsCabinets.scale.y = walking || child ? 1 : 118 / (247 * 396 / 420)
     shell.suite.scale.y = walking || bedroom ? 1 : .64
     shell.wardrobe.scale.y = walking || bedroom ? 1 : 118 / (247 * 396 / 420)
@@ -342,8 +347,12 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
       blocked = value
       if (value) stop()
     },
+    setDesign(design: Design) {
+      furniture.sync(design.id, design.items)
+      draw()
+    },
     setFurniture(value: boolean) {
-      shell.furnishings.forEach(group => { group.visible = value })
+      furniture.setVisibility(value)
       draw()
     },
     dispose() {
@@ -352,6 +361,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
       events.abort()
       resize.disconnect()
       orbit?.dispose()
+      furniture.dispose()
       shell.dispose()
     },
   }

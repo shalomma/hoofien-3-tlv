@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { CEILING, FLOOR_END, PLAN_LEFT, PLAN_WIDTH, PLAN_TOP, UPPER_OFFSET, slabs, rotationY } from '../model/plan'
+import { ORIGINAL } from '../model/original'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
@@ -82,7 +84,7 @@ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.35;sun.shadow.bias=-.00
 sun.shadow.radius=3;sun.castShadow=true;scene.add(sun,sun.target)
 const white=0xfaf7ef, stone=0xbdb8b1, ink=0x303337, oak=0xd8b78e, metal=0xb7bdbe, linen=0xe7e1d6
 const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,40),materials=new Map()
-let parent,offset,ceil,objects
+let parent,offset,ceil
 function group(p=parent){const g=new T.Group();p.add(g);return g}
 function mesh(geo,c,x,y,z,w,h,d){
   if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.83}))
@@ -104,11 +106,11 @@ for(let i=0;i<normals.count;i++){
   wallColors.push(tone,tone,tone)
 }
 wallGeometry.setAttribute('color',new T.Float32BufferAttribute(wallColors,3))
-const levels=[],walls=[],floors=[],ceilings=[],furnishings=[]
+const levels=[],walls=[],floors=[],ceilings=[]
 function start(i,end){
-  parent=group(scene);levels.push(parent);offset=i*511;ceil=(i?247:244)*396/420
-  objects=group();furnishings.push(objects)
-  const x=offset+83
+  const floor=i ? 'upper' : 'lower'
+  parent=group(scene);levels.push(parent);offset=i*UPPER_OFFSET;ceil=CEILING[floor]
+  const x=offset+PLAN_LEFT
   if(!i){
     ceilings.push(box(x,128,396,668,ceil,3,white),box(x+78,796,318,262,ceil,3,white),box(x,1058,396,180,ceil,3,white))
     // The stair opening continues up to the landing.
@@ -120,11 +122,10 @@ function start(i,end){
     plate.material=new T.MeshStandardMaterial({roughness:.86})
     const uv=plate.geometry.clone();plate.geometry=uv
     const attr=uv.attributes.uv,pos=uv.attributes.position
-    for(let n=0;n<attr.count;n++)attr.setXY(n,(a-x+w*(.5+pos.getX(n)))/396,(b-128+d*(.5+pos.getZ(n)))/396)
+    for(let n=0;n<attr.count;n++)attr.setXY(n,(a-x+w*(.5+pos.getX(n)))/PLAN_WIDTH,(b-PLAN_TOP+d*(.5+pos.getZ(n)))/PLAN_WIDTH)
     floors.push(plate)
   }
-  if(i){slab(x,128,396,668);slab(x+78,796,318,262);slab(x,1058,396,end-1058)}
-  else {slab(x,128,396,end-128)}
+  for (const rect of slabs(floor)) slab(rect.x+offset,rect.z,rect.width,rect.depth)
   wall(x-20,109,20,end-89,'left');wall(x+396,109,20,end-89,'right')
 }
 function wall(x,z,w,d,side='inside',c=white){
@@ -258,7 +259,48 @@ function cabinet(x,z,w,h,angle,c,open=false){
   }
  })
 }
-start(0,1238)
+const factories = new Map()
+const templates = new Map()
+const originals = new Map(ORIGINAL.items.map(item => [item.id, item]))
+function furniture(id, build, shadows = undefined, cutawayHeight = 1, shades = []) {
+ const item = originals.get(id)
+ factories.set(item.catalogId, () => {
+  const previous = parent, previousOffset = offset
+  offset = item.floor === 'upper' ? UPPER_OFFSET : 0
+  const origin = new T.Group()
+  const local = (container) => {
+   const aligned = group(container)
+   aligned.rotation.y = -rotationY(item.yawDeg)
+   const authored = group(aligned)
+   authored.position.set(-item.x, 0, -item.z)
+   return authored
+  }
+  const visual = group(origin)
+  const shade = group(origin)
+  parent = local(visual)
+  build()
+  parent = local(shade)
+  shadows?.()
+  parent = previous
+  offset = previousOffset
+  return { origin, cutawayHeight, shades }
+ })
+}
+
+function itemShadow(x,z,w,d,y) {
+ shadow(parent,x-offset,z,w,d,y)
+}
+
+function template(catalogId) {
+ if (!templates.has(catalogId)) {
+  const build = factories.get(catalogId)
+  if (!build) throw new Error('Missing furniture factory for ' + catalogId)
+  templates.set(catalogId, build())
+ }
+ return templates.get(catalogId)
+}
+
+start(0,FLOOR_END.lower)
 const lower=parent
 // 00:40–00:54. A separately glazed office occupies the left balcony bay.
 box(83,110,396,18,0,39,white)
@@ -293,7 +335,7 @@ box(261,1251,218,4,0,191,chalk)
 for(let x=86;x<479;x+=10)box(x,1362,1.4,2,0,100,ink)
 for(const y of [12,96,101])box(83,1361,396,4,y,3,ink)
 for(const x of [120,277,385])box(x,1337,73,22,1,19,0x836352)
-const entryPlants=group(objects)
+const entryPlants=group(lower)
 parent=entryPlants
 for(const x of [134,171,292,322,400,440])plant(x,1348,12,9,0x836352)
 parent=entry
@@ -342,7 +384,7 @@ ac(469,504,-Math.PI/2)
 box(83,325,12,20,162,4,white)
 mesh(sphere,white,474,147,377,4,4,4)
 for(const y of [126,159])box(457,1049,22,122,y,3,white)
-parent=objects
+parent=levels[offset ? 1 : 0]
 for(let j=0;j<13;j++){
  const y=j<7?129:162,z=1060+j%7*16
  disk(466,z,5,y,12+j%3*3,[linen,0x738586,0xb5956b][j%3])
@@ -351,8 +393,10 @@ for(let j=0;j<13;j++){
 box(445,988,28,26,87,34,ink,3)
 box(443,990,3,22,95,13,metal)
 flowers(399,996,87,6,0xffb32f)
+furniture('lower-kitchen-runner', () => {
 box(328,1075,146,77,0,1,0xa5a6a3)
 for(let i=0;i<7;i++)for(let j=0;j<3;j++)box(335+20*i,1084+23*j,12,12,1,.2,linen).rotation.y=.785
+})
 function chair(x,z,a,seat=43,c=ink){
  placed(x,z,a,()=>{
   for(const i of [-15,15])for(const j of [-15,15])disk(i,j,1.3,0,seat,ink)
@@ -361,38 +405,54 @@ function chair(x,z,a,seat=43,c=ink){
  })
 }
 const honey=0xc18b54
+furniture('lower-dining-table', () => {
 disk(332,814,57,70,4,honey)
 for(const x of [304,360])for(const z of [788,840])disk(x,z,3,0,70,honey)
-for(let j=0;j<4;j++){let a=.56+j*Math.PI/2;chair(332+66*Math.sin(a),814+66*Math.cos(a),a)}
-for(const x of [307,356])chair(x,955,Math.PI,60,white)
 flowers(332,814,74,7,0xe5ad68)
-const hutch=group()
-parent=hutch
+}, () => {
+ itemShadow(332,814,242,224)
+})
+const chairX=332+66*Math.sin(.56),chairZ=814+66*Math.cos(.56)
+furniture('lower-dining-chair-1', () => chair(chairX,chairZ,.56), () => itemShadow(chairX,chairZ,49,48,.25))
+furniture('lower-counter-stool-1', () => chair(307,955,Math.PI,60,white))
+furniture('lower-hutch', () => {
 cabinet(458,838,98,180,-Math.PI/2,0x98b6ba)
 plant(451,873,183,9,0x6e8371)
 for(let j=0;j<24;j++)mesh(leafShape,j%2?0x496942:0x608153,444+Math.sin(j*2)*5,185-j*5,890,4,6,3).rotation.z=Math.cos(j*2)
+}, undefined, .65)
 painting(477,738,113,63,67,-Math.PI/2)
-parent=objects
+furniture('lower-bench', () => {
 box(446,691,31,89,39,4,oak)
 for(const z of [694,771])box(449,z,25,4,0,39,oak)
+})
+furniture('lower-lamp', () => {
 disk(451,663,14,0,2,honey);disk(451,663,1,2,169,honey)
 mesh(cylinder,honey,446,159,663,7,16,7).rotation.z=1.15
 mesh(sphere,white,438,162,663,2,5,5).material=glow
+})
 // 00:32–00:44. Wall-mounted television, linen sofa and two rust chairs.
+furniture('lower-media-console', () => {
 box(85,401,36,198,7,37,white,2)
 for(let j=0;j<4;j++){
  box(121,403+j*49,1,47,9,33,0xbcbab2)
  for(let i=0;i<10;i++)box(122,404+j*49,1,45,10+i*3.2,1.5,white)
 }
 for(const z of [405,590])for(const x of [89,115])disk(x,z,1.2,0,8,white)
+}, () => {
+ itemShadow(104,496,104,323)
+})
 box(84,428,5,144,61,83,ink,1)
 box(89,430,1,140,63,79,0x182126)
-plant(108,359,0,14);plant(108,637,0,16,0xb8845e)
-plant(440,319,0,19)
+furniture('lower-plant-1', () => plant(108,359,0,14))
+furniture('lower-plant-2', () => plant(108,637,0,16,0xb8845e))
+furniture('lower-plant-3', () => plant(440,319,0,19))
+furniture('lower-rug', () => {
 box(191,362,210,290,0,1.6,0xd5c9b5)
 for(const [x,z,w,d,c] of [[191,362,99,137,0xe7dfd0],[290,362,111,137,0xb5aaa0],[290,499,111,153,0xdfd8cc]])
  box(x,z,w,d,1.6,.25,c)
+}, undefined, 1, [0xe7dfd0,0xb5aaa0,0xdfd8cc])
 const fabric=0xded2bf
+furniture('lower-sofa', () => {
 box(380,372,96,266,6,22,fabric,6)
 for(const z of [387,505]){
  box(379,z,82,118,25,18,linen,8)
@@ -403,30 +463,42 @@ for(const z of [372,623]){
  box(380,z,96,15,6,58,fabric,7)
  for(const x of [391,466])disk(x,z+7,2,0,7,ink)
 }
+}, () => {
+ for(let z=430;z<630;z+=55)itemShadow(425,z,108,172,2.5)
+}, 1, [linen])
 const rust=0xb35439
-for(const [z,a] of [[335,2.88],[657,.36]])placed(309,z,a,()=>{
+furniture('lower-armchair-1', () => placed(309,335,2.88,()=>{
  for(const x of [-25,25])for(const b of [-21,21])disk(x,b,1.7,2,25,0x735240)
  box(-32,-32,64,62,25,13,rust,6)
  box(-32,19,64,15,30,50,rust,7).rotation.x=.19
  for(const x of [-32,24])box(x,-26,8,52,31,18,rust,4).rotation.x=-.32
  box(-19,-1,38,14,37,37,linen,6).rotation.x=.21
  for(let i=0;i<8;i++)mesh(leafShape,0x53483e,13*Math.sin(i*4),43+i*3.4,-4+(i-4)*.62,1.7,3,.6).rotation.z=i
-})
+}), () => itemShadow(309,335,105,109,2.4))
 // Soft rectangular top on two timber slab legs.
+furniture('lower-coffee-table', () => {
 const coffee=box(275,439,47,122,30,40,honey,18)
 coffee.scale.y=.12;coffee.position.y=32.4
 for(const z of [461,531])box(283,z,31,8,2,28,honey,3)
+}, () => {
+ itemShadow(299,499,92,186,2.6)
+})
 // A digital piano sits beneath the high end of the open stair.
+furniture('lower-piano', () => {
 box(86,892,45,150,62,14,ink,2)
 for(const z of [895,1033])box(88,z,37,5,0,62,ink)
 box(108,896,21,141,76,2,white)
 for(let j=0;j<50;j++)if(j%7!==2&&j%7!==6)box(108,898+j*2.8,12,1.5,78,2,ink)
+})
 // Balcony desk and adjustable chair
+furniture('lower-office-desk', () => {
 box(87,132,98,46,69,3,oak)
 for(const x of [92,176]){box(x,151,5,6,0,69,ink);box(x,133,5,42,0,3,ink)}
 box(120,141,32,23,72,2,ink,1)
 disk(104,147,6,72,2,white);disk(104,147,.8,74,28,white)
 box(103,146,23,2,101,2,white)
+})
+furniture('lower-office-chair', () => {
 disk(137,211,3,5,36,ink)
 for(let j=0;j<5;j++)placed(137,211,j*1.257,()=>{
  box(-2,0,4,26,5,3,ink);disk(0,24,3,0,5,ink)
@@ -435,7 +507,8 @@ box(114,189,46,43,39,7,stone,3)
 box(114,227,46,6,42,48,ink,3).rotation.x=.1
 box(117,230,40,4,49,38,stone,2).rotation.x=.1
 for(const x of [115,155]){box(x,195,4,30,60,4,ink,2);box(x,216,3,3,45,15,ink)}
-for(const [x,a] of [[224,-Math.PI/2],[404,Math.PI/2]])placed(x,193,a,()=>{
+})
+furniture('lower-outdoor-bench-1', () => placed(224,193,-Math.PI/2,()=>{
  for(const u of [-53,50])for(const v of [-22,20])box(u,v,4,4,0,54,oak)
  box(-54,-23,108,47,24,5,oak)
  box(-52,-23,104,45,29,8,0x819dae,4)
@@ -445,16 +518,19 @@ for(const [x,a] of [[224,-Math.PI/2],[404,Math.PI/2]])placed(x,193,a,()=>{
   box(u,-24,5,50,53,4,oak)
   for(let v=-17;v<20;v+=7)box(u,v,2,2,29,24,oak)
  }
-})
+}), () => itemShadow(224,193,86,150), 1, [0x91aabc])
+furniture('lower-outdoor-table', () => {
 box(289,151,50,84,33,5,0x996a46,2)
 for(const z of [156,225])box(292,z,44,4,0,33,0x996a46)
+})
+furniture('lower-plant-stand', () => {
 for(const y of [6,52,98]){
  box(450,144,28,100,y,3,white)
  for(const z of [165,213])plant(464,z,y+3,7,0x799494)
 }
 for(const z of [146,240])box(475,z,3,3,0,100,white)
-
-start(1,1347)
+})
+start(1,FLOOR_END.upper)
 wall(679,109,170,20,'back');windowFrame(594,111,85,1,42,ceil,'back')
 box(849,110,141,18,0,39,white)
 for(let x=850;x<990;x+=10)box(x,117,1.4,2,39,63,ink)
@@ -584,17 +660,20 @@ mesh(cylinder,white,800,41.5,910,23,2,17)
 
 disk(778,972,.45,140,ceil-150,ink);disk(778,972,1.5,134,7,ink)
 // Bed, bedside tables and photos on the ledge
-parent=objects
+parent=levels[offset ? 1 : 0]
 for(let i=0;i<6;i++){
  const z=503+i*17
  box(946,z,2,12,103,16+i%3*2,i%2?oak:ink)
  box(945,z+1,1,10,104,14+i%3*2,[0xb69a7e,0xb7c5ca,linen][i%3])
 }
-for(const [x,z,h] of [[903,649,43],[883,657,35]]){
+function bedroomTable(x,z,h){
  disk(x,z,17,h,2,chalk)
  for(let i=0;i<3;i++)disk(x+12*Math.cos(i*2.094),z+12*Math.sin(i*2.094),1.3,0,h,oak)
 }
+furniture('upper-bedside-table-1', () => bedroomTable(903,649,43))
+furniture('upper-bedside-table-2', () => bedroomTable(883,657,35))
 box(736,487,5,102,90,59,ink,1)
+furniture('upper-primary-bed', () => {
 box(771,475,181,153,5,25,linen,4)
 box(770,474,182,155,29,22,white,7)
 duvet(768,472,137,159,44,20,0xeeeae6)
@@ -603,6 +682,9 @@ for(const z of [480,553]){
  const p=box(922,z,22,69,50,48,chalk,10)
  p.rotation.z=-.34;p.rotation.x=.07
 }
+}, () => {
+ itemShadow(885,539,212,265)
+})
 parent=levels[1]
 // Broad fill across the vanity and soft light on the wardrobe.
 const bathLight=new T.PointLight(0xf0f6ff,3700,250)
@@ -657,40 +739,50 @@ parent=bathWalls
 box(596,1195,13,76,106,78,oak)
 box(609,1196,1,74,121,62,0xb3c4c4)
 box(596,1195,17,76,184,2,white).material=glow
-parent=objects
+parent=levels[offset ? 1 : 0]
+furniture('upper-bath-mat', () => {
 box(633,1186,55,79,1.3,.7,0x71979a)
+})
 const bathBottles=group()
 parent=bathBottles
 for(let i=0;i<6;i++)disk(606,1205+i*10,3,106,6+i%3*3,[0xc4a46e,linen,0x689790][i%3])
-parent=objects
-plant(612,1113,0,13)
+parent=levels[offset ? 1 : 0]
+furniture('upper-hall-plant', () => plant(612,1113,0,13))
 const hallStorage=group()
 parent=hallStorage
 box(594,887,15,58,143,3,chalk)
 plant(602,908,146,6,0x935145)
 // Looking up the hall at 01:31 the desk sits nearest the stairs.
-for(let j=0;j<3;j++)cabinet(615,522+j*69,68,188,Math.PI/2,chalk,j===1)
-plant(616,670,191,7)
-cabinet(728,710,41,113,0,chalk)
+furniture('upper-hall-storage-1', () => cabinet(615,522,68,188,Math.PI/2,chalk), undefined, .62)
+furniture('upper-hall-storage-2', () => cabinet(615,591,68,188,Math.PI/2,chalk,true), undefined, .62)
+furniture('upper-hall-storage-3', () => {
+ cabinet(615,660,68,188,Math.PI/2,chalk)
+ plant(616,670,191,7)
+}, undefined, .62)
+furniture('upper-hall-storage-4', () => {
+ cabinet(728,710,41,113,0,chalk)
+ plant(725,716,116,5,0x284948)
+}, undefined, .62)
 painting(735,696,133,36,45,0)
-plant(725,716,116,5,0x284948)
-parent=objects
-box(594,698,46,94,69,3,birch)
-for(const z of [700,786])box(597,z,39,3,0,69,white)
+parent=levels[offset ? 1 : 0]
 box(594,704,14,80,132,3,white)
 for(let j=0;j<5;j++)box(596,716+j*11,10,9,135,12+j%3*3,j%2?trim:oak)
+furniture('upper-hall-desk', () => {
+box(594,698,46,94,69,3,birch)
+for(const z of [700,786])box(597,z,39,3,0,69,white)
 disk(609,770,6,72,2,chalk);disk(609,770,.9,74,29,chalk)
 box(608,751,2,20,102,2,chalk)
 disk(619,708,4,72,11,metal)
+})
+furniture('upper-hall-chair', () => {
 for(const x of [644,675])for(const z of [724,758])disk(x,z,1.3,0,41,chrome)
 box(640,720,40,42,41,5,stone,2)
 box(677,720,5,42,41,40,stone,2)
+}, () => {
+ itemShadow(663,744,65,74)
+})
 // Plan numbers come from the two corner windows, independent of photo filenames.
 // Room 1 faces +Z (the children's bath end), Room 2 faces -Z (service balcony).
-const children={
- room1:{label:'Room 1 · Pink',file:'floor-2-room-2.jpeg',center:[873,1198],camera:[807,135,1083],yaw:Math.PI+.39,pitch:-.21,light:[823,126,1318],fov:72},
- room2:{label:'Room 2 · Green',file:'floor-2-room-1.jpeg',center:[705,282],camera:[674,126,375],yaw:-.297,pitch:-.195,light:[641,128,159],fov:70}
-}
 const kidsShell=group(levels[1]), sage=0x93b0a6, rose=0xd6af9e
 parent=kidsShell
 function stripe(x,z,w,d,c){
@@ -741,7 +833,7 @@ for(let i=0;i<3;i++){
 box(860,1345,10,1.2,80,7,chalk,.4)
 box(864,1344,2,1,81,4,trim)
 // Furniture shared by the upper cutaway and the two room perspectives
-parent=objects
+parent=levels[offset ? 1 : 0]
 const kidsCabinets=group()
 parent=kidsCabinets
 for(const [x,z,w,d,n] of [[594,293,47,181,4],[765,1001,225,57,5]]){
@@ -751,24 +843,35 @@ for(const [x,z,w,d,n] of [[594,293,47,181,4],[765,1001,225,57,5]]){
    else box(x+w,z+i*d/n,1,d/n-.55,6,ceil-6,chalk,.4)
  }
 }
-parent=objects
+parent=levels[offset ? 1 : 0]
 // Room 2 now has a full-height green accent wall and a double bed.
 const blueBed=0x506875
+furniture('upper-green-room-bed', () => {
 for(const x of [669,824])for(const z of [142,247])box(x,z,6,6,0,19,blueBed)
 box(659,132,176,127,14,15,blueBed,2)
 box(828,132,8,127,14,63,blueBed,3)
 box(657,132,171,126,28,18,linen,7)
 duvet(653,131,144,129,37,21,0xe6d9cc,true)
 for(const z of [137,197])box(777,z,47,58,43,20,linen,9).rotation.z=.2
+}, () => {
+ itemShadow(744,196,216,159)
+})
+furniture('upper-green-room-table', () => {
 disk(812,280,13,24,3,oak)
 for(const x of [804,820])for(const z of [272,288])disk(x,z,1.4,0,24,oak)
+})
+furniture('upper-green-room-rug', () => {
 disk(734,336,49,0,1.5,0xc9b4a0)
+})
+furniture('upper-green-room-cabinet', () => {
 box(595,150,35,131,0,54,chalk,2)
 for(const z of [153,196,239])box(630,z,1,40,5,44,plaster)
+})
 box(595,157,5,106,89,61,ink,1)
 box(600,159,.5,102,91,57,0x182126)
 // Pink storage bed, foot bench, dressing table and knitted pouf.
 const dustyPink=0xe4c6b9
+furniture('upper-pink-room-bed', () => {
 box(898,1160,90,184,1,35,0xc8d3d0,1.5)
 for(const z of [1162,1253]){
  box(896,z,2,90,3,27,0xc8d3d0,.65)
@@ -779,15 +882,24 @@ box(898,1160,90,178,35,13,white,5)
 duvet(897,1159,92,142,43,18,dustyPink)
 box(897,1260,92,39,59,8,0xeaccc1,4)
 box(905,1296,76,41,47,19,dustyPink,8)
+}, () => {
+ itemShadow(944,1253,145,252)
+})
+furniture('upper-pink-room-bench', () => {
 box(928,1122,57,36,0,42,0xb5a49b,3)
 box(926,1120,61,39,41,6,0xd5c3b9,3)
+})
 box(981,1203,8,62,119,3,chalk)
 for(const z of [1209,1221,1233,1245])box(981,z,6,10,122,z%7+10,[0x73658b,0x6a9495,0xae6756,oak][(z-1209)/12])
+furniture('upper-pink-room-pouf', () => {
 for(let j=0;j<12;j++)disk(867,1296,21-Math.pow((j-5)/2.2,2),j*2.7,2.6,linen)
 disk(867,1296,5,32,3,oak)
+})
+furniture('upper-pink-room-dressing-table', () => {
 box(766,1185,40,114,0,72,chalk,2)
 box(765,1183,42,118,72,3,chalk)
 for(let j=0;j<9;j++)disk(779+j%3*6,1193+j*10,3,75,7+j%4*3,[rose,white,chrome][j%3])
+})
 // The two facades overlook trees. Paint an estimated canopy at a distance
 // so the view shifts behind the glazing as the camera moves.
 const exteriors=[]
@@ -855,23 +967,13 @@ ctx.fillStyle=shade;ctx.fillRect(0,0,128,128)
 const soft=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowTile),transparent:true,depthWrite:false})
 function shadow(g,x,z,w,d,y=.4){
  const m=new T.Mesh(new T.PlaneGeometry(w,d),soft)
- m.rotation.x=-Math.PI/2;m.position.set(x,y,z);g.add(m)
+ m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.raycast=()=>{};g.add(m)
 }
-for(let z=430;z<630;z+=55)shadow(furnishings[0],425,z,108,172,2.5)
-shadow(furnishings[0],332,814,242,224)
-for(const z of [335,657])shadow(furnishings[0],309,z,105,109,2.4)
-for(const x of [224,404])shadow(furnishings[0],x,193,86,150)
-shadow(furnishings[0],299,499,92,186,2.6)
-shadow(furnishings[0],104,496,104,323)
 shadow(lower,366,1036,220,155)
 shadow(suite,799-offset,910,64,63,1.6)
 shadow(suite,847-offset,966,148,47,1.6)
 shadow(suite,846-offset,962,122,25,28.2)
 for(let i=0;i<13;i++)shadow(lower,119,748+i*24.8,120,48)
-shadow(objects,233,196,216,159)
-shadow(objects,374,539,212,265)
-shadow(objects,433,1253,145,252)
-shadow(objects,152,744,65,74)
 // Batch the repeated static parts (rails, leaves, tile lines) per parent.
 // Movable walls, cutaway groups and individually hidden ceilings stay separate.
 const solidMaterials=new Set(materials.values())
@@ -918,12 +1020,12 @@ const finishes=[0,1,2].map(surface)
 
 return {
  renderer, renderModel, scene, skyLight, daylight, sun, walls, floors, finishes, levels, ceilings,
- furnishings, bedroomDoor, kidsDoors, hallCeiling, kidsShell, exteriors, entryPlants, officeGlass,
- landing, bathBottles, bathWalls, hallStorage, laundry, hutch, kidsCabinets, suite, wardrobe,
+ template, bedroomDoor, kidsDoors, hallCeiling, kidsShell, exteriors, entryPlants, officeGlass,
+ landing, bathBottles, bathWalls, hallStorage, laundry, kidsCabinets, suite, wardrobe,
  dispose() {
   const geometries = new Set(), mats = new Set(materials.values()), maps = new Set(finishes)
-  for (const root of [scene, contactScene]) root.traverse(object => {
-   if (object.isReflector) object.dispose()
+  for (const root of [scene, contactScene, ...Array.from(templates.values(), value => value.origin)]) root.traverse(object => {
+   if (object instanceof Reflector) object.dispose()
    if (object.isInstancedMesh) object.dispose()
    if (object.geometry) geometries.add(object.geometry)
    if (object.material) {
