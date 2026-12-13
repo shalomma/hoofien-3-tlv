@@ -5,3 +5,9 @@
 
 # Private reference footage
 /apt-video.mp4
+/node_modules/
+/.local-verification/
+/test-results/
+/playwright-report/
+/apt-video-frames/
+/frames/

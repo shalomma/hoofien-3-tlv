@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const siteAddress = process.env.SITE_URL
   || (process.env.CONTEXT !== 'production' && process.env.DEPLOY_PRIME_URL)
@@ -23,13 +23,8 @@ const metadata = [
   `<meta name="twitter:image:alt" content="${imageDescription}">`,
 ].join('\n');
 
-const root = new URL('../', import.meta.url);
-const dist = new URL('dist/', root);
-const html = await readFile(new URL('index.html', root), 'utf8');
-await mkdir(dist, { recursive: true });
-await Promise.all([
-  writeFile(new URL('index.html', dist), html.replace('<!-- Netlify share URLs -->', metadata)),
-  cp(new URL('assets/', root), new URL('assets/', dist), { recursive: true }),
-  ...['404.html', '_headers', 'favicon.ico', 'site.webmanifest'].map(file =>
-    copyFile(new URL(file, root), new URL(file, dist))),
-]);
+const output = new URL('../dist/index.html', import.meta.url);
+const marker = '<!-- Netlify share URLs -->';
+const html = await readFile(output, 'utf8');
+if (!html.includes(marker)) throw new Error('Missing the share metadata marker in dist/index.html.');
+await writeFile(output, html.replace(marker, metadata));
