@@ -36,7 +36,7 @@ h1 svg{width:36px;height:36px;color:var(--green)}
 nav{display:flex;padding:4px;background:#f1f2ee;border-radius:14px}
 nav button{flex:1 0 auto;background:transparent;border:none;padding-inline:20px;border-radius:10px}
 nav [aria-pressed=true]{background:var(--green);color:white;box-shadow:0 2px 4px #15292120}
-main{position:relative;background:radial-gradient(#5368581a .8px,transparent 1px) center/18px 18px,#f6f6f2}
+main{--controls-right:var(--edge);--controls-bottom:20px;position:relative;background:radial-gradient(#5368581a .8px,transparent 1px) center/18px 18px,#f6f6f2}
 canvas,#photo{display:block;width:100%;height:100%;position:absolute;inset:0}
 canvas{cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
@@ -49,12 +49,12 @@ main:not(.interior) canvas{filter:drop-shadow(0 13px 10px #4937261c)}
 #tools,#settings{display:flex;position:absolute;background:white;box-shadow:var(--shadow);border:1px solid var(--line);border-radius:15px;padding:4px}
 #tools{right:var(--edge);top:24px;flex-direction:column;z-index:1}
 #tools button{width:44px;padding:0;border:none}
-#modes{position:absolute;right:var(--edge);bottom:20px;display:flex;gap:6px}
+#modes{position:absolute;right:var(--controls-right);bottom:var(--controls-bottom);display:flex;gap:6px}
 #modes button{box-shadow:var(--shadow);padding-inline:12px}
 .walking #walk svg:first-child,main:not(.walking) #walk svg:nth-child(2){display:none}
 #walk{background:var(--green);color:white;border-color:var(--green)}
 .walking #pan,.walking #spec,.walking #hint,:not(.walking)>#stick{display:none}
-#stick{position:absolute;left:var(--edge);bottom:20px;width:104px;height:104px;padding:0;border-radius:50%;background:#ffffffad;box-shadow:var(--shadow);touch-action:none;user-select:none;cursor:grab}
+#stick{position:absolute;right:var(--controls-right);bottom:calc(var(--controls-bottom) + 56px);width:104px;height:104px;padding:0;border-radius:50%;background:#ffffffad;box-shadow:var(--shadow);touch-action:none;user-select:none;cursor:grab}
 #stick:active{cursor:grabbing}
 #stick svg{width:96px;height:96px;color:var(--green)}
 #thumb{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--green);box-shadow:0 2px 6px #0003;pointer-events:none}
@@ -65,8 +65,7 @@ main:not(.interior) canvas{filter:drop-shadow(0 13px 10px #4937261c)}
  .walking #guide{top:9px;left:8px;padding:6px 9px;font-size:12px}
  #guide b{display:none}
  #guide span{margin:0}
- #modes{right:12px;bottom:12px}
- #stick{left:12px;bottom:12px}
+ main{--controls-right:12px;--controls-bottom:12px}
 }
 #pan[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
 #tools svg{width:21px;height:21px}
@@ -149,7 +148,7 @@ input{width:75px;cursor:text;font-size:16px}
  #dims{display:block;max-width:112px;font-size:11px;text-wrap:balance}
  .interior #dims,.interior #scale{display:none}
  #tools{top:6px;right:8px;flex-direction:row}
- #modes{right:8px;bottom:8px}
+ main{--controls-right:8px;--controls-bottom:8px}
  footer{padding:7px 10px;gap:9px}
  footer button{height:48px;min-width:110px;padding:6px;font-size:12px}
 }
