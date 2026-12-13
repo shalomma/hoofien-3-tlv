@@ -1,3 +1,5 @@
+import { fromCm, scaleFor } from './plan'
+
 type Category = 'Seating' | 'Tables and desks' | 'Beds' | 'Storage' | 'Rugs' | 'Lighting' | 'Plants' | 'Other'
 type Footprint = 'rectangle' | 'circle'
 type Slot = 'Upholstery' | 'Wood' | 'Frame' | 'Top' | 'Base' | 'Pot' | 'Finish'
@@ -16,7 +18,19 @@ function entry(label: string, category: Category, width: number, depth: number, 
   return { label, category, width, depth, height, color, slot, footprint }
 }
 
+// Catalog-only pieces are measured in cm, independent of the reference plan.
+function measured(label: string, category: Category, widthCm: number, depthCm: number, heightCm: number,
+  color: string, slot: Slot, footprint: Footprint = 'rectangle') {
+  return entry(label, category, fromCm(widthCm), fromCm(depthCm), fromCm(heightCm), color, slot, footprint)
+}
+
+export const measuredPieces = {
+  'sage-lounge-chair': measured('Sage lounge chair', 'Seating', 74, 77, 83, '#719489', 'Upholstery'),
+  'fluted-sideboard': measured('Fluted sideboard', 'Storage', 160, 46, 72, '#c59059', 'Wood'),
+}
+
 export const catalog = {
+  ...measuredPieces,
   'linen-sofa': entry('Linen sofa', 'Seating', 266, 97, 81, '#ded2bf', 'Upholstery'),
   'rust-armchair': entry('Rust armchair', 'Seating', 64, 74, 80, '#b35439', 'Upholstery'),
   'coffee-table': entry('Coffee table', 'Tables and desks', 122, 47, 35, '#c18b54', 'Wood'),
@@ -61,3 +75,11 @@ export const catalog = {
 
 export type CatalogId = keyof typeof catalog
 export const variants = Object.keys(catalog) as CatalogId[]
+
+// Insert measured models at their real size even on a recalibrated floor.
+// Existing pieces (including models already placed) stay anchored to the plan.
+export function defaultSize(id: CatalogId, widthCm: number) {
+  const { width, depth, height } = catalog[id]
+  const scale = Object.hasOwn(measuredPieces, id) ? scaleFor(widthCm) : 1
+  return { width: width / scale, depth: depth / scale, height }
+}

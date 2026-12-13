@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { CEILING, FLOOR_END, PLAN_LEFT, PLAN_WIDTH, PLAN_TOP, UPPER_OFFSET, slabs, rotationY } from '../model/plan'
 import { ORIGINAL } from '../model/original'
-import type { CatalogId } from '../model/catalog'
+import { measuredPieces, type CatalogId } from '../model/catalog'
+import { pieceTemplate, type PieceId } from './pieces'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
@@ -266,6 +267,7 @@ function cabinet(x: number,z: number,w: number,h: number,angle: number,c: number
 type Template = { origin: T.Group; cutawayHeight: number; shades: number[] }
 const factories = new Map<CatalogId, () => Template>()
 const templates = new Map<CatalogId, Template>()
+for (const id of Object.keys(measuredPieces) as PieceId[]) factories.set(id, () => pieceTemplate(id))
 const originals = new Map(ORIGINAL.items.map(item => [item.id, item]))
 function furniture(id: string, build: () => void, shadows?: () => void, cutawayHeight = 1, shades: number[] = []) {
  const item = originals.get(id)

@@ -666,6 +666,7 @@ export function App() {
             problem={problem}
             showProblem={showProblem}
             close={() => setEditorPanel(null)}
+            thumbnail={scene.current!.thumbnail}
             add={addFurniture}
             focus={focus}
             inspect={() => setEditorPanel('inspector')}

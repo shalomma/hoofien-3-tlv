@@ -29,6 +29,14 @@ If the browser blocks saving or runs out of space, edits stay in the tab. Open *
 
 Only the furniture footprint and floor bounds are checked. Inspect walls, furniture overlap, door swings and walking space yourself. Changing scale updates estimated widths, depths and distances across every design. Positions relative to the plan and heights stay fixed.
 
+## Furniture catalog
+
+Open **Edit furniture → Add furniture** (on phones, **Add**). Search by name or filter by category. **Custom pieces** shows furniture modeled separately from the original apartment, including a sample lounge chair and sideboard. Tap a preview to place a copy on the current floor, then drag, rotate, resize or recolor it. The catalog stays unchanged.
+
+To have a new piece modeled, provide a photo and overall width × depth × height in cm. A side view helps with depth, cushions and legs. The model and catalog entry ship with the next app build. Reference photos stay outside the published assets.
+
+New custom pieces use their specified measurements at insertion. Adjusting the apartment scale later recalibrates placed furniture with the rest of the design. See the [authoring notes](docs/furniture-inventory.md#adding-a-custom-piece) for details.
+
 ## Build and verify
 
 ```sh

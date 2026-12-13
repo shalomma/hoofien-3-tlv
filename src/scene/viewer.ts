@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createShell } from './shell'
+import { createThumbnails } from './thumbnails'
 import { createFurniture } from './furniture'
 import type { Design } from '../model/types'
 import { routes, type Route } from './routes'
@@ -30,6 +31,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
   const shell = createShell(canvas)
   const { scene, renderer, levels, walls, ceilings, exteriors, skyLight, daylight, sun } = shell
   const furniture = createFurniture(levels, shell.template)
+  const thumbnails = createThumbnails(renderer, shell.template)
   furniture.sync(initial.id, initial.items)
   const events = new AbortController()
   const { signal } = events
@@ -377,6 +379,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
   }, { signal, passive: false })
 
   return {
+    thumbnail: thumbnails.thumbnail,
     change, zoom, pose, restore, setPan, setFinish,
     reset: () => change(view, walking, width, finish, false, editing),
     plan,
@@ -410,6 +413,7 @@ export function createViewerScene(canvas: HTMLCanvasElement, stick: HTMLButtonEl
       canvas.style.removeProperty('touch-action')
       plan.dispose()
       furniture.dispose()
+      thumbnails.dispose()
       shell.dispose()
     },
   }

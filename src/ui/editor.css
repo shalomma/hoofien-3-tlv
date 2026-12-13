@@ -39,10 +39,34 @@ body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(
 .furniture-scroll p:first-child{margin-top:0}
 .catalog-category{margin-bottom:12px}
 .catalog-category h3{font-size:13px;margin:6px 0;color:#52645c}
-.catalog-entry,.item-list button{
+.item-list button{
  width:100%;margin-bottom:5px;justify-content:flex-start;text-align:left;padding:5px 8px;min-height:48px;
 }
-.catalog-entry small{display:block;color:#52645c;font-weight:400}
+.catalog-filters{
+ position:sticky;top:-12px;z-index:1;display:flex;gap:6px;background:white;
+ margin:-12px -12px 0;padding:12px;
+}
+.furniture-scroll:has(.catalog-filters){scroll-padding-top:68px}
+.catalog-filters input,.catalog-filters select{min-width:0;padding-inline:9px;border:1px solid var(--line)}
+.catalog-filters input{flex:1;cursor:text;font-size:16px}
+.catalog-filters select{appearance:auto;max-width:48%}
+.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.catalog-entry{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ gap:3px;padding:5px 5px 9px;text-align:left;overflow-wrap:anywhere;
+}
+.catalog-entry:hover,.catalog-entry:focus-visible{border-color:var(--green)}
+.catalog-entry small,.catalog-entry>span+span{padding-inline:4px}
+.catalog-entry small{color:#52645c;font-size:12px;font-weight:400}
+.catalog-preview{
+ position:relative;display:grid;place-items:center;background:#f3f3ef;
+ border-radius:8px;height:88px;margin-bottom:3px;
+}
+.catalog-preview img{width:100%;height:88px;object-fit:contain;filter:drop-shadow(0 3px 3px #49372626)}
+.catalog-preview:after{
+ content:'+';position:absolute;right:3px;top:3px;text-align:center;
+ border-radius:50%;background:white;color:var(--green);font-size:18px;width:22px;line-height:22px;
+}
 .catalog-swatch{display:inline-block;width:22px;height:22px;border:1px solid #0002;border-radius:6px;flex:none}
 .item-dimension-note{font-size:12px;color:#52645c;margin:6px 0}
 .measurements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -74,10 +98,12 @@ body.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(
  .editor-actions{flex:0 0 100%;justify-content:space-between}
  .plan-editor{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
  .furniture-panel{width:100%;height:auto;max-height:36dvh;border-top:1px solid var(--line);border-left:0}
+ .furniture-panel:has(.catalog-filters){height:50dvh;max-height:50dvh}
  .furniture-heading{padding-block:2px}
  .furniture-heading h2{font-size:19px}
 }
 @media(max-height:540px) and (orientation:landscape){
+ .furniture-panel:has(.catalog-filters){height:100%;max-height:100%}
  .editor-title{flex-direction:row;align-items:center}
  .editor-actions{flex:0 0 auto}
  .editor-toolbar{padding:4px 7px}

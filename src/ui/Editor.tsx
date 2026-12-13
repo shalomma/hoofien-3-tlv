@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { catalog, variants, type CatalogId } from '../model/catalog'
+import { catalog, type CatalogId } from '../model/catalog'
+import { Catalog, type Thumbnail } from './Catalog'
 import { HISTORY_LIMIT, useLibrary } from '../store/library'
 import { CEILING, LIMIT, fromCm, toCm, type Floor } from '../model/plan'
 import type { Design, Item } from '../model/types'
@@ -267,6 +268,7 @@ export function FurniturePanel({
   width,
   problem,
   showProblem,
+  thumbnail,
   add,
   focus,
   inspect,
@@ -283,6 +285,7 @@ export function FurniturePanel({
   width: number
   problem: string
   showProblem: (problem: string) => void
+  thumbnail: Thumbnail
   add: (id: CatalogId) => void
   focus: (item: Item) => void
   inspect: () => void
@@ -298,7 +301,6 @@ export function FurniturePanel({
     inspector: selected ? (labels.get(selected.id) ?? 'Selected item') : 'Selection',
     help: 'Editor help',
   }
-  const categories = [...new Set(variants.map((id) => catalog[id].category))]
   const maxHeight = CEILING[floor]
 
   function dimension(key: 'width' | 'depth' | 'height', value: number) {
@@ -340,37 +342,7 @@ export function FurniturePanel({
             {problem}
           </p>
         )}
-        {panel === 'catalog' &&
-          categories.map((category) => (
-            <section key={category} className="catalog-category">
-              <h3>{category}</h3>
-              {variants
-                .filter((id) => catalog[id].category === category)
-                .map((id) => {
-                  const entry = catalog[id]
-                  return (
-                    <button
-                      className="catalog-entry"
-                      key={id}
-                      onClick={() => add(id)}
-                      type="button"
-                      aria-label={'Add ' + entry.label}
-                    >
-                      <span className="catalog-swatch" style={{ backgroundColor: entry.color }} />
-                      <span>
-                        {entry.label}
-                        <small>
-                          {[toCm(entry.width, width), toCm(entry.depth, width), toCm(entry.height)]
-                            .map(Math.round)
-                            .join(' × ')}{' '}
-                          cm
-                        </small>
-                      </span>
-                    </button>
-                  )
-                })}
-            </section>
-          ))}
+        {panel === 'catalog' && <Catalog width={width} add={add} thumbnail={thumbnail} />}
         {panel === 'items' && (
           <div className="item-list">
             {items.map((item) => (

@@ -1,4 +1,4 @@
-import { catalog, type CatalogId } from './catalog'
+import { catalog, defaultSize, type CatalogId } from './catalog'
 import { ORIGINAL } from './original'
 import { DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH, fromCm, normalizeAngle, type Floor, type Point } from './plan'
 import { nearbyPlacement, placementError } from './placement'
@@ -128,7 +128,8 @@ function withNewItem(items: readonly Item[], item: Item, widthCm: number): reado
 }
 
 export function addItem(items: readonly Item[], catalogId: CatalogId, floor: Floor, center: Point, widthCm: number, id: string) {
-  const { width, depth, height, color } = catalog[catalogId]
+  const { width, depth, height } = defaultSize(catalogId, widthCm)
+  const { color } = catalog[catalogId]
   return withNewItem(items, { id, catalogId, floor, ...center, width, depth, height, color, yawDeg: 0 }, widthCm)
 }
 
