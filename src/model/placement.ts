@@ -58,13 +58,28 @@ export function placementError(item: Item): string | null {
 }
 
 export function nearbyPlacement(item: Item, otherItems: readonly Item[], widthCm: number): Item | undefined {
+  return nearbyArrangement([item], otherItems, widthCm)?.[0]
+}
+
+// Translate all members together. Pieces of the same set may intentionally
+// overlap (a chair tucked under a table), but each must fit on the floor.
+export function nearbyArrangement(group: readonly Item[], otherItems: readonly Item[], widthCm: number) {
+  const item = group[0]
   const others = otherItems.filter(other => other.floor === item.floor).map(footprint)
-  let overlap: Item | undefined
+  let overlap: Item[] | undefined
   const consider = (x: number, z: number) => {
-    const candidate = { ...item, x, z }
-    if (!onSlab(candidate) || others.some(other => Math.hypot(x - other.x, z - other.z) < tolerance)) return
-    if (others.every(other => !intersects(footprint(candidate), other))) return candidate
-    overlap ??= candidate
+    const candidates = group.map(piece => ({ ...piece, x: x + (piece.x - item.x), z: z + (piece.z - item.z) }))
+    let free = true
+    for (const candidate of candidates) {
+      if (!onSlab(candidate)) return
+      const shape = footprint(candidate)
+      for (const other of others) {
+        if (Math.hypot(shape.x - other.x, shape.z - other.z) < tolerance) return
+        if (free && intersects(shape, other)) free = false
+      }
+    }
+    if (free) return candidates
+    overlap ??= candidates
   }
 
   const x = Math.max(PLAN_LEFT, Math.min(PLAN_RIGHT, item.x))

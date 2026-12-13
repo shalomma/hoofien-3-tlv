@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { catalog, defaultSize, measuredPieces, variants, type CatalogId } from '../model/catalog'
+import { catalog, defaultSize, measuredPieces, variants, kidsSet, type CatalogChoice, type CatalogId } from '../model/catalog'
 import { toCm } from '../model/plan'
 
 const categories = [...new Set(variants.map(id => catalog[id].category))]
-export type Thumbnail = (id: CatalogId) => string
+export type Thumbnail = (id: CatalogChoice) => string
 
-function Preview({ id, thumbnail }: { id: CatalogId; thumbnail: Thumbnail }) {
+function dimensions(id: CatalogId, width: number) {
+  const size = defaultSize(id, width)
+  if (catalog[id].estimatedHeight) {
+    return Math.round(toCm(size.width, width)) + ' × ' + Math.round(toCm(size.depth, width)) +
+      ' cm · H ≈ ' + Math.round(toCm(size.height)) + ' cm'
+  }
+  return [toCm(size.width, width), toCm(size.depth, width), toCm(size.height)]
+    .map(Math.round).join(' × ') + ' cm'
+}
+
+function searchText(text: string) {
+  return text.toLowerCase().replace(/['’]/g, '')
+}
+
+function Preview({ id, thumbnail }: { id: CatalogChoice; thumbnail: Thumbnail }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [src, setSrc] = useState('')
   useEffect(() => {
@@ -30,7 +44,7 @@ function Preview({ id, thumbnail }: { id: CatalogId; thumbnail: Thumbnail }) {
 
 export function Catalog({ width, add, thumbnail }: {
   width: number
-  add: (id: CatalogId) => void
+  add: (id: CatalogChoice) => void
   thumbnail: Thumbnail
 }) {
   const [query, setQuery] = useState('')
@@ -39,13 +53,15 @@ export function Catalog({ width, add, thumbnail }: {
   useEffect(() => {
     filters.current?.closest('.furniture-scroll')?.scrollTo(0, 0)
   }, [query, category])
-  const term = query.trim().toLowerCase()
+  const term = searchText(query.trim())
   const matches = variants.filter(id => {
     const entry = catalog[id]
     const inCategory = category === 'custom' ? Object.hasOwn(measuredPieces, id) : !category || category === entry.category
     if (!inCategory) return false
-    return (entry.label + ' ' + entry.category).toLowerCase().includes(term)
+    return searchText([entry.label, entry.category, entry.fabric].join(' ')).includes(term)
   })
+  const showSet = (!category || category === 'custom' || category === 'Tables and desks' || category === 'Seating') &&
+    searchText(kidsSet.label + ' wooden set').includes(term)
   const sections = category || term
     ? [{ name: '', ids: matches }]
     : categories.map(name => ({ name, ids: variants.filter(id => catalog[id].category === name) }))
@@ -60,23 +76,32 @@ export function Catalog({ width, add, thumbnail }: {
           {categories.map(name => <option key={name}>{name}</option>)}
         </select>
       </div>
-      {!matches.length && <p role="status">No matching furniture. Try another name or category.</p>}
+      {showSet && (
+        <button className="catalog-entry catalog-set" type="button" aria-label={'Add ' + kidsSet.label}
+          onClick={() => add(kidsSet.id)}>
+          <Preview id={kidsSet.id} thumbnail={thumbnail} />
+          <span>
+            {kidsSet.label}
+            <small>Table {dimensions('kids-table', width)}</small>
+            <small>Chairs {dimensions('kids-chair', width)}</small>
+            <small>Seat height {kidsSet.seatHeightCm} cm</small>
+          </span>
+        </button>
+      )}
+      {!showSet && !matches.length && <p role="status">No matching furniture. Try another name or category.</p>}
       {sections.map(({ name, ids }) => (
         <section key={name} className="catalog-category">
           {name && <h3>{name}</h3>}
           <div className="catalog-grid">
             {ids.map(id => {
               const entry = catalog[id]
-              const size = defaultSize(id, width)
               return (
                 <button className="catalog-entry" key={id} onClick={() => add(id)}
                   type="button" aria-label={'Add ' + entry.label}>
                   <Preview id={id} thumbnail={thumbnail} />
                   <span>{entry.label}</span>
-                  <small>
-                    {[toCm(size.width, width), toCm(size.depth, width), toCm(size.height)]
-                      .map(Math.round).join(' × ')} cm
-                  </small>
+                  {entry.fabric && <small>{entry.fabric}</small>}
+                  <small>{dimensions(id, width)}</small>
                 </button>
               )
             })}

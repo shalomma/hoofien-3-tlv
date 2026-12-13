@@ -17,7 +17,7 @@ import { DesignsDialog, SaveNotice, type DesignRequest } from './Designs'
 import './viewer.css'
 import { EditorToolbar, FurniturePanel, type EditorPanel } from './Editor'
 import { fromCm, type Floor } from '../model/plan'
-import type { CatalogId } from '../model/catalog'
+import type { CatalogChoice } from '../model/catalog'
 import './designs.css'
 import './editor.css'
 
@@ -370,7 +370,7 @@ export function App() {
     setEditorPanel('inspector')
   }
 
-  function addFurniture(catalogId: CatalogId) {
+  function addFurniture(catalogId: CatalogChoice) {
     const center = scene.current!.plan.center()
     newItem((id) => (items) => addItem(items, catalogId, floor, center, width, id))
   }

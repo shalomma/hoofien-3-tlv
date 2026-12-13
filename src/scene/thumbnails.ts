@@ -1,10 +1,11 @@
 import * as T from 'three'
-import type { CatalogId } from '../model/catalog'
+import { catalogMembers, kidsSet, type CatalogChoice, type CatalogId } from '../model/catalog'
+import { fromCm, rotationY } from '../model/plan'
 
 // Render each visible catalog piece once, without moving the apartment camera
 // or creating a WebGL context per card.
 export function createThumbnails(renderer: T.WebGLRenderer, template: (id: CatalogId) => { origin: T.Group }) {
-  const cache = new Map<CatalogId, string>()
+  const cache = new Map<CatalogChoice, string>()
   const scene = new T.Scene()
   const light = new T.DirectionalLight(0xfff8ef, 2.1)
   light.position.set(-2, 4, -3)
@@ -15,14 +16,24 @@ export function createThumbnails(renderer: T.WebGLRenderer, template: (id: Catal
   canvas.width = width
   canvas.height = height
 
-  function thumbnail(id: CatalogId) {
+  function thumbnail(id: CatalogChoice) {
     const cached = cache.get(id)
     if (cached) return cached
-    const visual = template(id).origin.children[0].clone()
+    const visual = new T.Group()
+    for (const member of catalogMembers(id)) {
+      const piece = template(member.catalogId).origin.children[0].clone()
+      piece.position.x = fromCm(member.xCm)
+      piece.rotation.y = rotationY(member.yawDeg)
+      visual.add(piece)
+    }
     const bounds = new T.Box3().setFromObject(visual, true)
     const center = bounds.getCenter(new T.Vector3())
     const camera = new T.OrthographicCamera(-1.5, 1.5, 1, -1, 1, 5000)
-    camera.position.set(1200, 950, -2000).add(center)
+    if (id === kidsSet.id) camera.position.set(-850, 840, -2050)
+    else if (id === 'amit-crib') camera.position.set(-2200, 750, -1150)
+    else if (id === 'kids-bed') camera.position.set(2000, 950, -1300)
+    else camera.position.set(1200, 950, -2000)
+    camera.position.add(center)
     camera.lookAt(center)
     camera.updateMatrixWorld()
     const size = bounds.applyMatrix4(camera.matrixWorldInverse).getSize(new T.Vector3())

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { catalog, type CatalogId } from '../model/catalog'
+import { catalog, type CatalogChoice, type CatalogId } from '../model/catalog'
 import { Catalog, type Thumbnail } from './Catalog'
 import { HISTORY_LIMIT, useLibrary } from '../store/library'
 import { CEILING, LIMIT, fromCm, toCm, type Floor } from '../model/plan'
@@ -286,7 +286,7 @@ export function FurniturePanel({
   problem: string
   showProblem: (problem: string) => void
   thumbnail: Thumbnail
-  add: (id: CatalogId) => void
+  add: (id: CatalogChoice) => void
   focus: (item: Item) => void
   inspect: () => void
   patch: (patch: Patch) => boolean

@@ -12,6 +12,8 @@ type Entry = {
   color: string
   slot: Slot
   footprint: Footprint
+  fabric?: string
+  estimatedHeight?: boolean
 }
 
 function entry(label: string, category: Category, width: number, depth: number, height: number, color: string, slot: Slot, footprint: Footprint = 'rectangle'): Entry {
@@ -25,6 +27,19 @@ function measured(label: string, category: Category, widthCm: number, depthCm: n
 }
 
 export const measuredPieces = {
+  'stokke-chair': measured('Stokke chair', 'Seating', 46, 49, 79, '#eed0af', 'Wood'),
+  'singapore-sofa': {
+    ...measured('Singapore sofa', 'Seating', 230, 90, 75, '#7a7a7d', 'Upholstery'),
+    fabric: 'Corduroy 9921',
+    estimatedHeight: true,
+  },
+  'kids-chair': measured('Kids’ wooden chair', 'Seating', 29, 29, 52, '#dcdad6', 'Finish'),
+  'kids-table': measured('Kids’ wooden table', 'Tables and desks', 60, 60, 50, '#dcdad6', 'Top'),
+  'kids-bed': {
+    ...measured('Kids’ bed', 'Beds', 90, 190, 47, '#e6c287', 'Frame'),
+    estimatedHeight: true,
+  },
+  'amit-crib': measured('Amit crib', 'Beds', 72, 132, 110, '#e5e6e4', 'Frame'),
   'sage-lounge-chair': measured('Sage lounge chair', 'Seating', 74, 77, 83, '#719489', 'Upholstery'),
   'fluted-sideboard': measured('Fluted sideboard', 'Storage', 160, 46, 72, '#c59059', 'Wood'),
 }
@@ -74,6 +89,24 @@ export const catalog = {
 } satisfies Record<string, Entry>
 
 export type CatalogId = keyof typeof catalog
+
+// The set is a catalog shortcut. Designs store three ordinary, editable items.
+export const kidsSet = {
+  id: 'kids-table-set',
+  label: 'Kids’ table & 2 chairs',
+  seatHeightCm: 27,
+  members: [
+    { catalogId: 'kids-table', xCm: 0, yawDeg: 0 },
+    { catalogId: 'kids-chair', xCm: -34, yawDeg: 90 },
+    { catalogId: 'kids-chair', xCm: 34, yawDeg: 270 },
+  ],
+} as const
+export type CatalogChoice = CatalogId | typeof kidsSet.id
+
+export function catalogMembers(choice: CatalogChoice) {
+  return choice === kidsSet.id ? kidsSet.members : [{ catalogId: choice, xCm: 0, yawDeg: 0 }]
+}
+
 export const variants = Object.keys(catalog) as CatalogId[]
 
 // Insert measured models at their real size even on a recalibrated floor.

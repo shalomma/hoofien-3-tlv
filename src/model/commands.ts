@@ -1,7 +1,7 @@
-import { catalog, defaultSize, type CatalogId } from './catalog'
+import { catalog, catalogMembers, defaultSize, type CatalogChoice } from './catalog'
 import { ORIGINAL } from './original'
 import { DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH, fromCm, normalizeAngle, type Floor, type Point } from './plan'
-import { nearbyPlacement, placementError } from './placement'
+import { nearbyArrangement, placementError } from './placement'
 import { ORIGINAL_ID, type Design, type Item, type Library } from './types'
 
 export const emptyLibrary = (): Library => ({ version: 1, activeId: ORIGINAL_ID, widthCm: DEFAULT_WIDTH, designs: [] })
@@ -118,26 +118,33 @@ export function patchItem(items: readonly Item[], id: string, patch: Patch): rea
   return items.map(candidate => candidate === item ? next : candidate)
 }
 
-function withNewItem(items: readonly Item[], item: Item, widthCm: number): readonly Item[] {
-  if (!item.id || items.some(candidate => candidate.id === item.id)) throw new Error('Item ID already exists.')
-  const placed = nearbyPlacement(item, items, widthCm)
+function withNewItems(items: readonly Item[], additions: readonly Item[], widthCm: number): readonly Item[] {
+  if (additions.some(item => !item.id || items.some(candidate => candidate.id === item.id))) {
+    throw new Error('Item ID already exists.')
+  }
+  const placed = nearbyArrangement(additions, items, widthCm)
   if (!placed) throw new Error('There is no place for this item on the floor at its current size.')
-  const error = placementError(placed)
-  if (error) throw new Error(error)
-  return [...items, placed]
+  for (const item of placed) {
+    const error = placementError(item)
+    if (error) throw new Error(error)
+  }
+  return [...items, ...placed]
 }
 
-export function addItem(items: readonly Item[], catalogId: CatalogId, floor: Floor, center: Point, widthCm: number, id: string) {
-  const { width, depth, height } = defaultSize(catalogId, widthCm)
-  const { color } = catalog[catalogId]
-  return withNewItem(items, { id, catalogId, floor, ...center, width, depth, height, color, yawDeg: 0 }, widthCm)
+export function addItem(items: readonly Item[], choice: CatalogChoice, floor: Floor, center: Point, widthCm: number, id: string) {
+  const additions = catalogMembers(choice).map(({ catalogId, xCm, yawDeg }, index) => ({
+    id: index ? id + '-' + index : id, catalogId, floor, yawDeg,
+    x: center.x + fromCm(xCm, widthCm), z: center.z,
+    ...defaultSize(catalogId, widthCm), color: catalog[catalogId].color,
+  }))
+  return withNewItems(items, additions, widthCm)
 }
 
 export function duplicateItem(items: readonly Item[], sourceId: string, widthCm: number, id: string) {
   const source = items.find(item => item.id === sourceId)
   if (!source) throw new Error('Select an item first.')
   const offset = fromCm(25, widthCm) / Math.SQRT2
-  return withNewItem(items, { ...source, id, x: source.x + offset, z: source.z + offset }, widthCm)
+  return withNewItems(items, [{ ...source, id, x: source.x + offset, z: source.z + offset }], widthCm)
 }
 
 export function removeItem(items: readonly Item[], id: string) {
