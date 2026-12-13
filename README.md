@@ -6,7 +6,7 @@ Open `index.html` in a browser with WebGL support. The page bundles Three.js and
 
 ## Deploy on Netlify
 
-For a Git-connected site, Netlify reads `netlify.toml` and publishes `dist/`. The build uses the site's primary URL in production and the deploy preview URL when available on previews. It puts the absolute URLs for the WhatsApp share card in the delivered HTML.
+For a Git-connected site, Netlify reads `netlify.toml` and publishes `dist/`. Production uses the `SITE_URL` configured there. Update it and redeploy if the public address changes. Deploy previews use their own URL when available. The build puts the absolute URLs for the WhatsApp share card in the delivered HTML.
 
 For a manual upload, use Node.js 22 or later. Replace the example URL below with the public address you share, run the command, and upload the generated `dist/` folder to your existing Netlify site.
 
