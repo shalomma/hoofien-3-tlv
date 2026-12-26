@@ -51,6 +51,13 @@ describe('measured catalog furniture', () => {
     expect(toCm(mattress.z)).toBeCloseTo(127)
   })
 
+  it('keeps 69 cm free below the front rail of the Arkelstorp desk', () => {
+    const { origin } = pieceTemplate('arkelstorp-desk')
+    origin.updateMatrixWorld(true)
+    const rail = new Box3().setFromObject(origin.getObjectByName('Front rail')!, true)
+    expect(toCm(rail.min.y)).toBeCloseTo(69)
+  })
+
   it('keeps the seat 27 cm above the floor after fitting the chair', () => {
     const { origin } = pieceTemplate('kids-chair')
     origin.updateMatrixWorld(true)

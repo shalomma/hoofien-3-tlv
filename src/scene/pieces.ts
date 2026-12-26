@@ -493,7 +493,52 @@ const kidsBed: Builder = finish => {
   return bed
 }
 
+// IKEA lists 140 x 70 x 74 cm with 69 cm free below the front rail.
+// The remaining proportions are estimated from the product photos.
+const arkelstorpDesk: Builder = finish => {
+  const desk = new T.Group()
+  const black = material('#29292b')
+  const knobs = material('#a9a9a7')
+  knobs.metalness = .5
+  knobs.roughness = .4
+  const top = box(140, 2.2, 70, .3)
+  // Run the grain along the length of the top.
+  const { position, uv } = top.attributes
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, .5 + (position.getZ(i) + position.getY(i)) / 74, .5 + position.getX(i) / 140)
+  }
+  part(desk, top, birch(finish), 0, 72.9, 0).name = 'Top'
+
+  // The two inner faces of each leg taper toward the floor.
+  const leg = box(5.5, 71.8, 5.5, .3)
+  const points = leg.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const taper = 1 - .27 * (.5 - points.getY(i) / 71.8)
+    points.setX(i, 2.75 - (2.75 - points.getX(i)) * taper)
+    points.setZ(i, 2.75 - (2.75 - points.getZ(i)) * taper)
+  }
+  leg.computeVertexNormals()
+  for (const [x, z, yaw] of [[1, 1, 0], [1, -1, 1], [-1, -1, 2], [-1, 1, 3]]) {
+    part(desk, leg, black, x * 62.25, 35.9, z * 29.25).rotation.y = yaw * Math.PI / 2
+  }
+  const side = box(2, 21.8, 53, .2)
+  for (const x of [-62.5, 62.5]) part(desk, side, black, x, 60.9, 0)
+  part(desk, box(119, 21.8, 1.8, .2), black, 0, 60.9, 30)
+  part(desk, box(119, 2.8, 2, .2), black, 0, 70.4, -30).name = 'Front rail'
+
+  // Seen from the front (-Z), the drawers are on the left (+X).
+  part(desk, box(38, 20.6, 59, .2), black, 40.4, 58.7, 0)
+  const drawer = box(37.6, 10, 1.8, .25)
+  const knob = new T.SphereGeometry(1.5, 20, 12)
+  for (const y of [53.6, 64]) {
+    part(desk, drawer, black, 40.4, y, -30.4).name = 'Drawer'
+    part(desk, knob, knobs, 40.4, y, -32.4)
+  }
+  return desk
+}
+
 const builders: Record<PieceId, Builder> = {
+  'arkelstorp-desk': arkelstorpDesk,
   'kids-bed': kidsBed,
   'stokke-chair': stokkeChair,
   'singapore-sofa': singaporeSofa,

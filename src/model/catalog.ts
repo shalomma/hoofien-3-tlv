@@ -42,6 +42,7 @@ export const measuredPieces = {
   'amit-crib': measured('Amit crib', 'Beds', 72, 132, 110, '#e5e6e4', 'Frame'),
   'sage-lounge-chair': measured('Sage lounge chair', 'Seating', 74, 77, 83, '#719489', 'Upholstery'),
   'fluted-sideboard': measured('Fluted sideboard', 'Storage', 160, 46, 72, '#c59059', 'Wood'),
+  'arkelstorp-desk': measured('IKEA Arkelstorp desk', 'Tables and desks', 140, 70, 74, '#d6a062', 'Top'),
 }
 
 export const catalog = {

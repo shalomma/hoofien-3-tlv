@@ -59,6 +59,22 @@ test('browse, place and edit a measured piece without changing Original', async 
   expect(await item(page, added.id)).toEqual({ ...added, color: '#b35439' })
 })
 
+test('find the Arkelstorp desk by brand and place it at the IKEA dimensions', async ({ page }, info) => {
+  await page.goto('/#lower')
+  await newCopy(page, 'Office')
+  await button(page, 'Add furniture').click()
+  await page.getByRole('searchbox', { name: 'Search furniture' }).fill('ikea')
+  const desk = button(page, 'Add IKEA Arkelstorp desk')
+  await expect(desk.locator('img')).toBeVisible()
+  await expect(desk).toContainText('140 × 70 × 74 cm')
+  await desk.screenshot({ path: info.outputPath('arkelstorp-card.png') })
+  await desk.click()
+  await expect(inspector(page).getByLabel('Width (cm)')).toHaveValue('140')
+  await expect(inspector(page).getByLabel('Depth (cm)')).toHaveValue('70')
+  await expect(inspector(page).getByLabel('Height (cm)')).toHaveValue('74')
+  await page.screenshot({ path: info.outputPath('arkelstorp-placed.png') })
+})
+
 test.describe('mobile catalog', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   test('add the kids’ set in one step and edit either chair independently', async ({ page }, info) => {
